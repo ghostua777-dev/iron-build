@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.netlify/
+render/out*/
+render/test/
+__pycache__/
+*.pyc
+.DS_Store

@@ -1,0 +1,11 @@
+/* Iron Shop · пункт меню і кнопка магазину в шапці на всіх сторінках сайту */
+.header nav a.nav-shop{color:#f1f5f8;font-weight:700;white-space:nowrap}
+.header nav a.nav-shop:before{content:"";display:inline-block;width:6px;height:6px;margin-right:8px;border-radius:50%;vertical-align:middle;transform:translateY(-1px);background:linear-gradient(180deg,#f5f7f9,#9ca7b1);box-shadow:0 0 9px #cfe3f570}
+.shop-pill{display:none}
+.shop-pill,.cart-btn{align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 13px;border:1px solid #a7b7c04a;border-radius:2px;background:#0a0e1255;color:#e8edf1;font:inherit;font-size:.75rem;font-weight:700;letter-spacing:.02em;white-space:nowrap;cursor:pointer;transition:border-color .2s,color .2s}
+.shop-pill:hover,.shop-pill:focus-visible,.cart-btn:hover,.cart-btn:focus-visible{border-color:#e9f2fa90;color:#fff}
+.shop-pill-icon,.cart-btn svg{width:15px;height:15px;flex:none}
+@media(max-width:900px){.shop-pill{display:inline-flex;margin-left:auto}}
+@media(max-width:600px){.shop-pill{padding:7px 9px;min-height:38px;font-size:.6875rem}.shop-pill-full{display:none}}
+@media(max-width:420px){.header-inner{gap:12px}.shop-pill{gap:0;width:38px;padding:0}.shop-pill-text{display:none}}
+@media(min-width:901px) and (max-width:1000px){.header-inner{gap:12px}.header nav{gap:9px}.header nav a.nav-shop:before{display:none}}

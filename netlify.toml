@@ -1,0 +1,9 @@
+# IRON ONE — ironbuild.org (Netlify project zesty-elf-15ddae)
+# The build mirrors the live site as it is now, then adds the Iron Shop files from _build/managed.
+# If any part of the mirror fails, the build fails and the live site stays as it was.
+[build]
+  command = "node _build/build.mjs"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

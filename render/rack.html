@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>IRON ONE 007 — studio</title>
+<link rel="stylesheet" href="./node_modules/@fontsource/manrope/700.css">
+<link rel="stylesheet" href="./node_modules/@fontsource/manrope/800.css">
+<link rel="stylesheet" href="./node_modules/@fontsource/michroma/400.css">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}
+#ov{position:absolute;left:0;top:0;pointer-events:none}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body><svg id="ov" xmlns="http://www.w3.org/2000/svg"></svg>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+/* ================= параметри кадру ================= */
+const P = new URLSearchParams(location.search);
+const W = +(P.get('w') || 1200), H = +(P.get('h') || 1600), SS = +(P.get('ss') || 1);
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(SS); renderer.setSize(W, H);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.autoClear = false;
+document.body.prepend(renderer.domElement);
+const ov = document.getElementById('ov');
+ov.setAttribute('width', W); ov.setAttribute('height', H); ov.setAttribute('viewBox', `0 0 ${W} ${H}`);
+const MM = 0.001, D2R = Math.PI / 180;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#5d554d');
+const pmrem = new THREE.PMREMGenerator(renderer);
+const ENV = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+/* ================= студія ================= */
+// Стіна і підлога — однакові в усіх кадрах (камера стоїть, стійка обертається, як на поворотному столі).
+const WALL_Z = -2.2;
+const STUDIO = {
+  wall: '#7f7469', floor: '#8a8077',
+  wallPanes:  { u: -1.42, v: 0.95, pw: 0.30, ph: 0.72, gu: 0.055, gv: 0.07, cols: 2, rows: 2, skew: 0.32, blur: 10, fill: 'rgba(255,238,218,0.40)' },
+  floorPanes: { u: -1.5, v: -1.25, pw: 0.30, ph: 0.42, gu: 0.05, gv: 0.05, cols: 2, rows: 2, skew: 0.55, blur: 8, fill: 'rgba(255,238,218,0.30)' },
+};
+function paintTexture(kind) {
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const x = c.getContext('2d');
+  const base = kind === 'wall' ? STUDIO.wall : STUDIO.floor;
+  x.fillStyle = base; x.fillRect(0, 0, c.width, c.height);
+  // м'який градієнт: світліше ліворуч (з боку вікна), темніше праворуч і в куті
+  let g = x.createLinearGradient(0, 0, c.width, 0);
+  g.addColorStop(0, 'rgba(255,246,236,0.10)'); g.addColorStop(0.45, 'rgba(255,246,236,0)'); g.addColorStop(1, 'rgba(40,32,26,0.16)');
+  x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+  if (kind === 'wall') {             // низ стіни біля підлоги трохи темніший
+    g = x.createLinearGradient(0, c.height, 0, c.height * 0.72);
+    g.addColorStop(0, 'rgba(30,24,20,0.20)'); g.addColorStop(1, 'rgba(30,24,20,0)'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+  } else {                           // дальній край підлоги біля стіни теж темніший
+    g = x.createLinearGradient(0, 0, 0, c.height * 0.25);
+    g.addColorStop(0, 'rgba(30,24,20,0.22)'); g.addColorStop(1, 'rgba(30,24,20,0)'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+  }
+  // плями світла з вікна (м'які паралелограми з імпостами), задані у метрах сцени
+  // стіна: u = x (−4…4), v = y (0…4); підлога: u = x, v = z (WALL_Z … WALL_Z+8)
+  const toPx = kind === 'wall' ? (u, v) => [(u + 4) / 8 * c.width, (1 - v / 4) * c.height]
+                               : (u, v) => [(u + 4) / 8 * c.width, (v - WALL_Z) / 8 * c.height];
+  const P = kind === 'wall' ? STUDIO.wallPanes : STUDIO.floorPanes;
+  x.save(); x.filter = `blur(${P.blur}px)`; x.fillStyle = P.fill;
+  for (let i = 0; i < P.cols; i++) for (let j = 0; j < P.rows; j++) {
+    const u0 = P.u + i * (P.pw + P.gu), v0 = P.v + j * (P.ph + P.gv);
+    const q = [[u0, v0], [u0 + P.pw, v0], [u0 + P.pw + P.skew * P.ph, v0 + P.ph], [u0 + P.skew * P.ph, v0 + P.ph]].map(([a, b]) => toPx(a, b));
+    x.beginPath(); x.moveTo(...q[0]); for (const p of q.slice(1)) x.lineTo(...p); x.closePath(); x.fill();
+  }
+  x.restore();
+  // ледь помітне зерно, щоб поверхня не була пластиковою
+  const id = x.getImageData(0, 0, c.width, c.height), d = id.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * 6; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  x.putImageData(id, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), new THREE.MeshStandardMaterial({ map: paintTexture('wall'), roughness: 0.96, envMap: ENV, envMapIntensity: 0.25 }));
+wall.position.set(0, 2, WALL_Z); wall.receiveShadow = true; scene.add(wall);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshStandardMaterial({ map: paintTexture('floor'), roughness: 0.9, envMap: ENV, envMapIntensity: 0.25 }));
+floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, WALL_Z + 4); floor.receiveShadow = true; scene.add(floor);
+
+// Ключове світло — велике «вікно» ліворуч-спереду (м'яка тінь: позиція трохи зсувається на кожному проході).
+const key = new THREE.DirectionalLight(0xfff6ef, 2.4);
+const KEY_POS = new THREE.Vector3(-2.7, 3.2, 2.4);
+key.target.position.set(0, 0.7, -0.2);
+key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -1.6, right: 1.6, top: 1.6, bottom: -1.6, near: 0.5, far: 10 });
+key.shadow.bias = -0.0002; key.shadow.normalBias = 0.0015;
+scene.add(key, key.target);
+// Розсіяне світло кімнати — на кожному проході з іншого напрямку (дає м'які затінення в кутах і під дном).
+const dome = new THREE.DirectionalLight(0xf4efe9, 1.9);
+dome.target.position.set(0, 0.6, 0);
+dome.castShadow = true; dome.shadow.mapSize.set(2048, 2048);
+Object.assign(dome.shadow.camera, { left: -1.7, right: 1.7, top: 1.7, bottom: -1.7, near: 0.2, far: 12 });
+dome.shadow.bias = -0.0002; dome.shadow.normalBias = 0.0015;
+scene.add(dome, dome.target);
+const amb = new THREE.HemisphereLight(0xf2ede6, 0x7a7068, 0.18); scene.add(amb);
+
+/* ================= стійка 007 ================= */
+const COLORS = {
+  white:   { paint: '#e3e5e5', rough: 0.5, clear: 0.15, logo: '#141618' },
+  black:   { paint: '#111214', rough: 0.42, clear: 0.35, logo: '#f1f3f4' },
+  ral7026: { paint: '#374345', rough: 0.45, clear: 0.25, logo: '#f1f3f4' },
+};
+function mats(color) {
+  const C = COLORS[color];
+  const paint = new THREE.MeshPhysicalMaterial({ color: C.paint, roughness: C.rough, metalness: 0, clearcoat: C.clear, clearcoatRoughness: 0.45, envMap: ENV, envMapIntensity: 0.45 });
+  return {
+    C, paint,
+    steel: new THREE.MeshStandardMaterial({ color: 0xbfc3c7, metalness: 1, roughness: 0.3, envMap: ENV, envMapIntensity: 1.2 }),
+    zinc: new THREE.MeshStandardMaterial({ color: 0xbfc4c8, metalness: 1, roughness: 0.4, envMap: ENV, envMapIntensity: 1.1 }),
+    dark: new THREE.MeshStandardMaterial({ color: 0x0c0d0e, roughness: 0.85, envMap: ENV, envMapIntensity: 0.2 }),
+    cap: new THREE.MeshStandardMaterial({ color: 0x141517, roughness: 0.55, envMap: ENV, envMapIntensity: 0.5 }),
+    foot: new THREE.MeshStandardMaterial({ color: 0xbfc2c4, roughness: 0.5, envMap: ENV, envMapIntensity: 0.5 }),
+    rubber: new THREE.MeshStandardMaterial({ color: 0x2a2c2f, roughness: 0.82, envMap: ENV, envMapIntensity: 0.3 }),
+    hub: new THREE.MeshStandardMaterial({ color: 0xd9dbdc, roughness: 0.45, envMap: ENV, envMapIntensity: 0.5 }),
+  };
+}
+const shade = m => { m.castShadow = true; m.receiveShadow = true; return m; };
+function rbox(w, h, d, r, mat, x, y, z) { const m = shade(new THREE.Mesh(new RoundedBoxGeometry(w * MM, h * MM, d * MM, 3, r * MM), mat)); m.position.set(x * MM, y * MM, z * MM); return m; }
+function box(w, h, d, mat, x, y, z) { const m = shade(new THREE.Mesh(new THREE.BoxGeometry(w * MM, h * MM, d * MM), mat)); m.position.set(x * MM, y * MM, z * MM); return m; }
+function cyl(r, h, mat, seg = 32, r2 = r) { return shade(new THREE.Mesh(new THREE.CylinderGeometry(r * MM, r2 * MM, h * MM, seg), mat)); }
+
+let PANEL_GEO = null;
+function panelGeometry() {           // лист 520×200×2, 21×9 квадратних отворів 10×10 з кроком 20, по 3 отвори під болти з кожного боку
+  if (PANEL_GEO) return PANEL_GEO;
+  const s = new THREE.Shape(), w = 520, h = 200, r = 3;
+  s.moveTo(-w / 2 + r, -h / 2); s.lineTo(w / 2 - r, -h / 2); s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r); s.lineTo(w / 2, h / 2 - r); s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
+  s.lineTo(-w / 2 + r, h / 2); s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r); s.lineTo(-w / 2, -h / 2 + r); s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+  const cols = 21, rows = 9, p = 20, hs = 10;
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+    const cx = (i - (cols - 1) / 2) * p, cy = (j - (rows - 1) / 2) * p, a = new THREE.Path();
+    a.moveTo(cx - hs / 2, cy - hs / 2); a.lineTo(cx - hs / 2, cy + hs / 2); a.lineTo(cx + hs / 2, cy + hs / 2); a.lineTo(cx + hs / 2, cy - hs / 2); a.lineTo(cx - hs / 2, cy - hs / 2); s.holes.push(a);
+  }
+  for (const sx of [-1, 1]) for (const dy of [-80, 0, 80]) { const a = new THREE.Path(); a.absarc(sx * 240, dy, 4.5, 0, Math.PI * 2, true); s.holes.push(a); }
+  const g = new THREE.ExtrudeGeometry(s, { depth: 2, bevelEnabled: false, curveSegments: 8 });
+  g.scale(MM, MM, MM); g.computeVertexNormals(); return (PANEL_GEO = g);
+}
+// Косинка: бокова пластина 4 мм (накриває низ стійки і бік дна) + відбортовка по похилій кромці.
+const BT = 30;                          // товщина дна
+const G_TOP = 180, G_FRONT = -51.5;     // висота косинки над дном і її передній край
+function gussetPlate(H0, sx, mat) {
+  const s = new THREE.Shape();
+  s.moveTo(-261.5, -BT); s.lineTo(-261.5, G_TOP); s.lineTo(-221.5, G_TOP); s.lineTo(G_FRONT, 0); s.lineTo(G_FRONT, -BT); s.lineTo(-261.5, -BT);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 4, bevelEnabled: true, bevelThickness: 0.5, bevelSize: 0.5, bevelSegments: 2 });
+  g.rotateY(-Math.PI / 2);              // shape x → z, extrude → -x
+  g.scale(MM, MM, MM);
+  const m = shade(new THREE.Mesh(g, mat));
+  m.position.set((sx > 0 ? 264 : -260) * MM, H0 * MM, 0);
+  return m;
+}
+function gussetFlange(H0, sx, mat) {
+  const dz = G_FRONT - (-221.5), dy = -G_TOP, L = Math.hypot(dz, dy);
+  const m = rbox(44, L, 3, 0.8, mat, 0, 0, 0);
+  m.rotation.x = Math.atan2(dz, dy);                 // локальна вісь Y уздовж похилої
+  const nz = -dy / L, ny = dz / L;                   // нормаль назовні (вгору-вперед)
+  m.position.set(sx * 242 * MM, (H0 + G_TOP / 2 + ny * -1.5) * MM, ((-221.5 + G_FRONT) / 2 + nz * 1.5) * MM);
+  return m;
+}
+let LOGO_TEX = null;
+// Логотип вирізаний лазером наскрізь у стінці труби: літери — це прорізи, крізь які видно темну порожнину труби.
+function logoTexture() {
+  if (LOGO_TEX) return LOGO_TEX;
+  const c = document.createElement('canvas'); c.width = 1600; c.height = 256; const x = c.getContext('2d');
+  x.fillStyle = x.strokeStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = '400 168px Michroma'; x.lineWidth = 15; x.lineJoin = 'miter';
+  x.save(); x.translate(c.width / 2, c.height / 2 + 4); x.scale(0.9, 1.0);
+  x.strokeText('IRON ONE', 0, 0); x.fillText('IRON ONE', 0, 0);
+  x.restore();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return (LOGO_TEX = t);
+}
+
+// Колесо Ø75: площадка, (поворотний вузол), штампована вилка, шина з маточиною, вісь; у поворотних — гальмо.
+const TYRE_GEO = (() => {
+  const pts = [[26, -12], [33, -12], [36.2, -10.8], [37.5, -7.5], [37.5, 7.5], [36.2, 10.8], [33, 12], [26, 12]].map(([r, y]) => new THREE.Vector2(r * MM, y * MM));
+  return new THREE.LatheGeometry(pts, 56);
+})();
+function forkLeg(yTop, za, ya, mat) {
+  const s = new THREE.Shape(), R = 13;
+  s.moveTo(-17, yTop); s.lineTo(17, yTop); s.lineTo(za + R, ya + 6); s.absarc(za, ya, R, 0, -Math.PI, true); s.lineTo(-17, yTop);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 2.5, bevelEnabled: true, bevelThickness: 0.4, bevelSize: 0.4, bevelSegments: 1, curveSegments: 16 });
+  g.rotateY(-Math.PI / 2); g.scale(MM, MM, MM);
+  return shade(new THREE.Mesh(g, mat));
+}
+function caster(x, z, swivel, Hb, M) {
+  const c = new THREE.Group(); c.position.set(x * MM, 0, z * MM);
+  const ya = 37.5, za = swivel ? 20 : 0;                                   // винос осі у поворотних
+  c.add(rbox(60, 3, 60, 1, M.zinc, 0, Hb - 1.5, 0));
+  let yTop = Hb - 3;
+  if (swivel) { const r = cyl(27, 7, M.zinc, 40, 25); r.position.y = (Hb - 6.5) * MM; c.add(r); yTop = Hb - 10; }
+  c.add(rbox(40, 3, 38, 1, M.zinc, 0, yTop - 1.5, za / 2));                 // місток вилки
+  for (const fx of [-1, 1]) { const l = forkLeg(yTop - 1, za, ya, M.zinc); l.position.x = (fx > 0 ? 17.5 : -15) * MM; c.add(l); }
+  const tyre = shade(new THREE.Mesh(TYRE_GEO, M.rubber)); tyre.rotation.z = Math.PI / 2; tyre.position.set(0, ya * MM, za * MM); c.add(tyre);
+  const hub = cyl(26.2, 25, M.hub, 44); hub.rotation.z = Math.PI / 2; hub.position.copy(tyre.position); c.add(hub);
+  const nut = cyl(6.5, 40, M.steel, 6); nut.rotation.z = Math.PI / 2; nut.position.copy(tyre.position); c.add(nut);
+  if (swivel) { const br = rbox(17, 4, 28, 1.2, M.cap, 0, 80, za + 24); br.rotation.x = 0.42; c.add(br); }   // педаль гальма над шиною
+  return c;
+}
+
+function buildRack(color, support) {
+  const M = mats(color), g = new THREE.Group();
+  const H0 = support === 'wheels' ? 143.5 : 57.5, TOP = H0 + 1680;
+  // дно: лоток 520×523, товщина 30
+  g.add(rbox(520, BT, 523, 2.5, M.paint, 0, H0 - BT / 2, 0));
+  // стійки 40×40 (задні кути) і заглушки
+  for (const sx of [-1, 1]) {
+    g.add(rbox(40, 1680, 40, 2.2, M.paint, sx * 240, H0 + 840, -241.5));
+    g.add(rbox(40.6, 4, 40.6, 1.2, M.cap, sx * 240, TOP + 1.6, -241.5));
+  }
+  // перфоровані панелі; центри на сітці отворів стійки (крок 80 мм)
+  const off = H0 - 57.5, centers = [1490, 1090, 690].map(v => v + off);
+  const pg = panelGeometry();
+  for (const c of centers) {
+    const p = shade(new THREE.Mesh(pg, M.paint)); p.position.set(0, c * MM, -221.5 * MM); g.add(p);
+    for (const sx of [-1, 1]) for (const dy of [-80, 0, 80]) {      // ISO 7380 M8
+      const b = shade(new THREE.Mesh(new THREE.SphereGeometry(7 * MM, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2), M.steel));
+      b.scale.set(1, 0.6, 1); b.rotation.x = Math.PI / 2; b.position.set(sx * 240 * MM, (c + dy) * MM, -219.5 * MM); g.add(b);
+      const hx = cyl(2.4, 0.6, M.dark, 6); hx.rotation.x = Math.PI / 2; hx.position.set(sx * 240 * MM, (c + dy) * MM, -215.4 * MM); g.add(hx);
+    }
+  }
+  // витяжні гайки M8 на фронті стійок там, де немає панелей
+  for (const sx of [-1, 1]) for (let y = 1650 + off; y >= H0 + 230; y -= 80) {
+    if (centers.some(c => Math.abs(y - c) <= 100)) continue;
+    const n = cyl(6.2, 1.1, M.zinc, 24); n.rotation.x = Math.PI / 2; n.position.set(sx * 240 * MM, y * MM, -220.95 * MM); g.add(n);
+    const h = cyl(3.4, 1.3, M.dark, 18); h.rotation.x = Math.PI / 2; h.position.set(sx * 240 * MM, y * MM, -220.75 * MM); g.add(h);
+  }
+  // косинки з болтами DIN 912 M8
+  for (const sx of [-1, 1]) {
+    g.add(gussetPlate(H0, sx, M.paint)); g.add(gussetFlange(H0, sx, M.paint));
+    for (const [z, y] of [[-241.5, 45], [-241.5, 135], [-205, -15], [-115, -15]]) {
+      const s = cyl(6.5, 6, M.steel, 28); s.rotation.z = Math.PI / 2; s.position.set(sx * 267 * MM, (H0 + y) * MM, z * MM); g.add(s);
+      const hx = cyl(2.6, 0.6, M.dark, 6); hx.rotation.z = Math.PI / 2; hx.position.set(sx * 269.8 * MM, (H0 + y) * MM, z * MM); g.add(hx);
+    }
+  }
+  // логотип на зовнішній грані лівої стійки (читається згори вниз)
+  const lg = new THREE.Mesh(new THREE.PlaneGeometry(168 * MM, 27 * MM), new THREE.MeshBasicMaterial({ map: logoTexture(), color: 0x060606, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  lg.rotation.set(0, -Math.PI / 2, -Math.PI / 2); lg.position.set(-260.25 * MM, (TOP - 235) * MM, -241.5 * MM); g.add(lg);
+  // опори
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    if (support === 'wheels') {
+      g.add(caster(sx * 222, sz * 222, sz > 0, H0 - BT, M));          // спереду поворотні з гальмом, ззаду неповоротні
+    } else {
+      const x = sx * 228, z = sz * 226.5, Hf = H0 - BT;                 // 27.5 мм
+      const disc = cyl(20, 8, M.foot, 40, 21); disc.position.set(x * MM, 4 * MM, z * MM); g.add(disc);
+      const stem = cyl(5, Hf - 8, M.steel, 20); stem.position.set(x * MM, (8 + (Hf - 8) / 2) * MM, z * MM); g.add(stem);
+      const nut = cyl(9.6, 7, M.steel, 6); nut.position.set(x * MM, (Hf - 3.5) * MM, z * MM); g.add(nut);
+    }
+  }
+  // м'яка контактна тінь під дном (під колесами — світліша і розмитіша)
+  {
+    const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'), s = 512 / 800;
+    const wheels = support === 'wheels';
+    x.filter = `blur(${wheels ? 34 : 16}px)`; x.fillStyle = `rgba(0,0,0,${wheels ? 0.42 : 0.62})`;
+    x.fillRect(256 - 515 * s / 2, 256 - 518 * s / 2, 515 * s, 518 * s);
+    const t = new THREE.CanvasTexture(c);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false }));
+    m.rotation.x = -Math.PI / 2; m.position.y = 0.0006; m.renderOrder = 1; g.add(m);
+  }
+  g.userData = { H0, TOP };
+  return g;
+}
+
+/* ================= камера ================= */
+const camera = new THREE.PerspectiveCamera(30, W / H, 0.05, 40);
+const VIEWS = {
+  // повний кадр: камера рівна, кадрування зсувом об'єктива (вертикалі прямі)
+  hero:   { yaw: 32,   level: true, cam: [0, 1.05, 3.9],  fy: 0.86, fov: 30 },
+  dims:   { yaw: 30,   level: true, cam: [0, 1.05, 4.35], fy: 0.84, fov: 30, dims: true },
+  side:   { yaw: 72,   level: true, cam: [0, 1.05, 3.9],  fy: 0.86, fov: 30 },
+  back:   { yaw: -148, level: true, cam: [0, 1.05, 3.9],  fy: 0.86, fov: 30 },
+  wheels: { yaw: 32,   level: true, cam: [0, 1.10, 4.05], fy: 0.91, fov: 30 },
+  // деталі: камера дивиться на точку в системі стійки
+  top:    { yaw: 30, cam: [-0.05, 1.72, 1.35], look: [-240, 1520, -180], fov: 30, aperture: 0.007 },
+  base:   { yaw: 36, cam: [-0.05, 0.62, 1.45], look: [-150, 80, -60], fov: 30, aperture: 0.006 },
+  wdims:  { yaw: 30,   level: true, cam: [0, 1.10, 4.5],  fy: 0.89, fov: 30, dims: true },
+  casters:{ yaw: 26, cam: [-0.30, 0.33, 1.02], look: [-205, 62, 215], fov: 30, aperture: 0.004 },
+};
+let CUR = null, rack = null;
+const tmpV = new THREE.Vector3();
+function rackToWorld(x, y, z) { return tmpV.set(x * MM, y * MM, z * MM).applyAxisAngle(new THREE.Vector3(0, 1, 0), CUR.view.yaw * D2R).clone(); }
+function setCamera(v, jx = 0, jy = 0, lx = 0, ly = 0) {
+  const near = 0.05, far = 40;
+  const pos = new THREE.Vector3(...v.cam);
+  let target, focus;
+  if (v.level) { target = pos.clone().add(new THREE.Vector3(0, 0, -1)); focus = pos.z; }
+  else { const lk = v.look; target = rackToWorld(lk[0], lk[1], lk[2]); focus = pos.distanceTo(target); }
+  camera.position.copy(pos); camera.up.set(0, 1, 0); camera.lookAt(target); camera.updateMatrixWorld();
+  // апертура (глибина різкості): зсуваємо камеру в площині об'єктива, площина фокусу лишається на місці
+  const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+  camera.position.addScaledVector(right, lx).addScaledVector(up, ly); camera.updateMatrixWorld();
+  const top0 = near * Math.tan(v.fov / 2 * D2R), h = 2 * top0, w = h * W / H;
+  const shiftY = v.level ? (v.fy - pos.y) / focus * near : 0;
+  const px = w / (W * SS), py = h / (H * SS);
+  const sx = jx * px - lx * near / focus, sy = jy * py - ly * near / focus;
+  camera.projectionMatrix.makePerspective(-w / 2 + sx, w / 2 + sx, top0 + shiftY + sy, -top0 + shiftY + sy, near, far);
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+}
+
+/* ================= накопичення проходів (м'які тіні, згладжування, глибина різкості) ================= */
+const PW = W * SS, PH = H * SS;
+const rtFrame = new THREE.WebGLRenderTarget(PW, PH, { type: THREE.HalfFloatType, depthBuffer: true });
+const rtAcc = new THREE.WebGLRenderTarget(PW, PH, { type: THREE.FloatType, depthBuffer: false });
+const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+const addMat = new THREE.ShaderMaterial({ uniforms: { tSrc: { value: rtFrame.texture }, wgt: { value: 1 } }, vertexShader: VS,
+  fragmentShader: 'uniform sampler2D tSrc; uniform float wgt; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(tSrc, vUv).rgb * wgt, 1.0); }',
+  blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, depthTest: false, depthWrite: false, toneMapped: false });
+const outMat = new THREE.ShaderMaterial({ uniforms: { tSrc: { value: rtAcc.texture } }, vertexShader: VS,
+  fragmentShader: 'uniform sampler2D tSrc; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(tSrc, vUv).rgb, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
+  depthTest: false, depthWrite: false, toneMapped: true });
+const addScene = new THREE.Scene(); addScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), addMat));
+const outScene = new THREE.Scene(); outScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), outMat));
+
+function halton(i, b) { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }
+function lightPasses(i, n) {
+  // ключове світло: точка на диску (площа «вікна»)
+  const a = halton(i + 1, 2) * Math.PI * 2, rr = Math.sqrt(halton(i + 1, 3)) * 0.34;
+  const dir = KEY_POS.clone().sub(key.target.position).normalize();
+  const u = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize(), v = new THREE.Vector3().crossVectors(u, dir);
+  key.position.copy(KEY_POS).addScaledVector(u, Math.cos(a) * rr).addScaledVector(v, Math.sin(a) * rr);
+  // розсіяне: косинусний розподіл на верхній півсфері, лише з боку кімнати (не з-за стіни)
+  const u1 = (i + halton(i + 1, 5)) / n, u2 = halton(i + 1, 7);
+  const r = Math.sqrt(u1), phi = 2 * Math.PI * u2;
+  let dx = r * Math.cos(phi), dz = r * Math.sin(phi), dy = Math.sqrt(Math.max(0, 1 - u1));
+  dz = Math.abs(dz) * 0.95 + 0.05;
+  dome.position.set(dx * 6, Math.max(dy, 0.08) * 6 + 0.6, dz * 6);
+}
+
+/* ================= розміри (кадр dims) ================= */
+function drawDims() {
+  ov.innerHTML = ''; if (!CUR.view.dims) return;
+  setCamera(CUR.view);
+  const { TOP } = rack.userData;
+  const pr = (x, y, z) => { const v = rackToWorld(x, y, z).project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; };
+  const S = Math.min(W, H) / 1200;
+  const ln = (a, b, wd = 2.2, op = 1) => `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#fbf8f3" stroke-opacity="${op}" stroke-width="${(wd * S).toFixed(2)}" stroke-linecap="round"/>`;
+  const arrow = (a, b) => { // стрілка в точці b, напрям a→b
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l, L = 15 * S, Wd = 5.5 * S;
+    return `<path d="M${b[0]},${b[1]} L${b[0] - ux * L - uy * Wd},${b[1] - uy * L + ux * Wd} L${b[0] - ux * L + uy * Wd},${b[1] - uy * L - ux * Wd} Z" fill="#fbf8f3"/>`; };
+  const dim = (a, b) => ln(a, b) + arrow(a, b) + arrow(b, a);
+  const label = (p, t, anchor = 'middle') => `<text x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" fill="#fbf8f3" font-family="Manrope" font-weight="800" font-size="${(34 * S).toFixed(1)}" text-anchor="${anchor}" dominant-baseline="middle" style="paint-order:stroke;stroke:rgba(40,32,26,.35);stroke-width:${(6 * S).toFixed(1)}px">${t}</text>`;
+  const height = CUR.support === 'wheels' ? '1824 мм' : '1738 мм';
+  // висота — біля лівого заднього кута
+  const hx = -330, hz = -261.5;
+  const h0 = pr(hx, 0, hz), h1 = pr(hx, TOP, hz);
+  let s = ln(pr(-262, TOP, hz), pr(hx - 18, TOP, hz), 1.4, 0.75) + ln(pr(-262, 0, hz), pr(hx - 18, 0, hz), 1.4, 0.75) + dim(h0, h1);
+  s += label([(h0[0] + h1[0]) / 2 - 18 * S, (h0[1] + h1[1]) / 2], height, 'end');
+  // глибина — по лівому боці дна, на підлозі
+  const dx0 = -330, d0 = pr(dx0, 0, -261.5), d1 = pr(dx0, 0, 261.5);
+  s += ln(pr(-262, 0, 261.5), pr(dx0 - 18, 0, 261.5), 1.4, 0.75) + dim(d0, d1);
+  s += label([(d0[0] + d1[0]) / 2 - 30 * S, (d0[1] + d1[1]) / 2 + 26 * S], '523 мм', 'end');
+  // ширина — по передньому краю дна
+  const wz = 340, w0 = pr(-265, 0, wz), w1 = pr(265, 0, wz);
+  s += ln(pr(-265, 0, 262), pr(-265, 0, wz + 18), 1.4, 0.75) + ln(pr(265, 0, 262), pr(265, 0, wz + 18), 1.4, 0.75) + dim(w0, w1);
+  s += label([(w0[0] + w1[0]) / 2 + 10 * S, (w0[1] + w1[1]) / 2 + 34 * S], '530 мм');
+  ov.innerHTML = s;
+}
+
+/* ================= рендер ================= */
+window.renderView = async ({ color = 'white', support = 'feet', view = 'hero', passes = 32, exposure = 1.0 }) => {
+  await document.fonts.load('400 100px Michroma'); await document.fonts.load('800 40px Manrope', '1738 мм');
+  if (rack) scene.remove(rack);
+  const v = VIEWS[view];
+  CUR = { color, support, view: v };
+  rack = buildRack(color, support); rack.rotation.y = v.yaw * D2R; scene.add(rack);
+  renderer.toneMappingExposure = exposure;
+  const t0 = performance.now();
+  renderer.setRenderTarget(rtAcc); renderer.setClearColor(0x000000, 1); renderer.clear(true, true, true);
+  for (let i = 0; i < passes; i++) {
+    lightPasses(i, passes);
+    const jx = halton(i + 1, 2) - 0.5, jy = halton(i + 1, 3) - 0.5;
+    let lx = 0, ly = 0;
+    if (v.aperture) { const a = halton(i + 1, 5) * Math.PI * 2, r = Math.sqrt(halton(i + 1, 7)) * v.aperture; lx = Math.cos(a) * r; ly = Math.sin(a) * r; }
+    setCamera(v, jx, jy, lx, ly);
+    renderer.setRenderTarget(rtFrame); renderer.clear(true, true, true); renderer.render(scene, camera);
+    addMat.uniforms.wgt.value = 1 / passes;
+    renderer.setRenderTarget(rtAcc); renderer.render(addScene, quadCam);
+  }
+  renderer.setRenderTarget(null); renderer.clear(true, true, true); renderer.render(outScene, quadCam);
+  drawDims();
+  await new Promise(r => requestAnimationFrame(() => r()));
+  return { ms: Math.round(performance.now() - t0) };
+};
+window.READY = true;
+</script></body></html>

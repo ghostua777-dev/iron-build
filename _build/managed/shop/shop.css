@@ -1,0 +1,184 @@
+/* Iron Shop · сторінка магазину в стилі «Наше виробництво»: темний цех, сталеві кнопки, фото виробу на світлому полі */
+.shop-page{--sh-line:#30363b;--sh-line2:#343c44;--sh-mute:#b6bec5;--sh-card:#10151a;--sh-photo:#eef0f1}
+.shop-page .cart-btn{display:inline-flex}
+.shop-page .cart-btn b{min-width:18px;padding:1px 5px;border-radius:9px;background:#e8edf1;color:#10151b;font-size:.6875rem;text-align:center}
+@media(max-width:1280px){.shop-page .cart-btn .cart-word{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.shop-page .cart-btn{padding-inline:11px}}
+@media(max-width:900px){.shop-page .cart-btn{margin-left:auto}.shop-page .cart-btn .cart-word{position:static;width:auto;height:auto;clip:auto}}
+.shop-intro h1 span{color:#afb8c1}
+.shop-section-title{font-family:var(--display),sans-serif;font-size:clamp(2rem,3.4vw,3rem);font-weight:500;letter-spacing:-.01em;margin:0 0 26px}
+.shop-catalog{padding:48px 0 30px}
+.shop-empty{color:var(--sh-mute)}
+.product-grid{display:grid;gap:28px}
+
+/* картка виробу */
+.product-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--sh-line);background:var(--sh-card)}
+.pc-media{position:relative;display:block;width:100%;padding:0;border:0;background:var(--sh-photo);cursor:zoom-in;overflow:hidden}
+.pc-media img{display:block;width:100%;height:100%;aspect-ratio:3/4;object-fit:cover;transition:transform .4s}
+.pc-media:hover img{transform:scale(1.02)}
+.pc-media .pc-count{position:absolute;left:14px;bottom:14px;padding:7px 11px;background:#090b0de0;color:#fff;font-size:12px;border:1px solid #ffffff40}
+.pc-body{display:flex;flex-direction:column;gap:18px;padding:clamp(22px,3.2vw,44px)}
+.pc-kicker{font-size:.75rem;letter-spacing:.16em;color:#9fb0bf;margin:0}
+.pc-body h3{font-family:var(--display),sans-serif;font-size:clamp(2rem,3.4vw,3.1rem);font-weight:500;line-height:1.08;letter-spacing:-.01em;margin:0}
+.pc-tag{color:var(--sh-mute);margin:0;max-width:46ch}
+.pc-status{display:inline-flex;align-items:center;gap:8px;font-size:.8125rem;color:#cfe0d6;margin:0}
+.pc-status:before,.pd-status:before{content:"";width:8px;height:8px;border-radius:50%;background:#6fd39a;box-shadow:0 0 10px #6fd39a80}
+.pc-facts{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.pc-facts li{padding:7px 11px;border:1px solid var(--sh-line2);font-size:.8125rem;color:#d6dde3;white-space:nowrap}
+.pc-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px;margin:6px 0 0}
+.pc-price b{font-family:var(--display),sans-serif;font-size:clamp(2.2rem,3.6vw,3rem);font-weight:500;letter-spacing:-.01em;white-space:nowrap}
+.pc-price span,.pd-price span{font-size:.8125rem;color:var(--sh-mute)}
+.pc-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto}
+.pc-actions .button{flex:1 1 200px}
+.button.ghost-dark{background:transparent;border:1px solid #a7b7c04a;color:#edf0f3}
+.button.ghost-dark:hover{border-color:#e9f2fa90;background:#b7d4eb12}
+.pc-colors{display:flex;align-items:center;gap:10px;font-size:.8125rem;color:var(--sh-mute)}
+.dot{width:18px;height:18px;border-radius:50%;border:1px solid #ffffff50;display:inline-block}
+
+/* доставка й оплата */
+.shop-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;border-top:1px solid var(--sh-line);padding:44px 0 80px;margin-top:40px}
+.shop-info h3{font-family:var(--display),sans-serif;font-size:1.6rem;font-weight:500;letter-spacing:0;margin:0 0 10px}
+.shop-info p{color:var(--sh-mute);font-size:.9375rem;margin:0}
+
+/* діалоги */
+.shop-dialog{padding:0;border:1px solid #424b54;background:#0d1217;color:#eef2f5;max-height:100dvh;overscroll-behavior:contain}
+.shop-dialog::backdrop{background:#000c}
+body:has(.shop-dialog[open]){overflow:hidden}
+.dlg-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 18px;background:#0d1217f2;border-bottom:1px solid var(--sh-line);backdrop-filter:blur(10px)}
+.dlg-bar h2{font-family:var(--display),sans-serif;font-size:1.6rem;font-weight:500;letter-spacing:0;margin:0}
+.dlg-kicker{font-size:.75rem;letter-spacing:.16em;color:#9fb0bf}
+.dlg-close{min-height:44px;padding:10px 14px;border:1px solid #66717b;background:#202830;color:#fff;font:inherit;font-size:.8125rem;cursor:pointer}
+.product-dialog{width:min(1180px,96vw);max-width:96vw}
+.pd-body{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:34px;padding:22px}
+.pd-gallery{min-width:0;position:sticky;top:76px;align-self:start}
+.pd-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:var(--sh-photo);scrollbar-width:none}
+.pd-track::-webkit-scrollbar{display:none}
+.pd-track figure{flex:0 0 100%;min-width:0;margin:0;scroll-snap-align:start}
+.pd-track img{display:block;width:100%;height:auto;aspect-ratio:3/4;object-fit:contain;background:var(--sh-photo)}
+.pd-thumbs{display:flex;gap:8px;margin-top:10px;overflow-x:auto;padding-bottom:4px}
+.pd-thumbs button{flex:0 0 64px;height:84px;padding:0;border:2px solid transparent;background:var(--sh-photo);cursor:pointer;opacity:.7}
+.pd-thumbs button[aria-current=true]{border-color:#e8edf1;opacity:1}
+.pd-thumbs img{display:block;width:100%;height:100%;object-fit:cover}
+.pd-info{min-width:0}
+.pd-info h2{font-family:var(--display),sans-serif;font-size:clamp(2rem,3.2vw,2.9rem);font-weight:500;line-height:1.08;letter-spacing:-.01em;margin:0 0 12px}
+.pd-status{display:inline-flex;align-items:center;gap:8px;font-size:.8125rem;color:#cfe0d6;margin:0 0 14px}
+.pd-price{margin:0 0 20px}
+.pd-price b{font-family:var(--display),sans-serif;font-size:2.6rem;font-weight:500;white-space:nowrap}
+.pd-info h3{font-size:1.1rem;font-weight:600;letter-spacing:0;margin:30px 0 12px}
+.pd-desc p{color:#c9d2d9;font-size:.9375rem;margin:0 0 12px}
+.pd-specs{margin:0;border-top:1px solid var(--sh-line2)}
+.pd-specs div{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:14px;padding:11px 0;border-bottom:1px solid var(--sh-line2);font-size:.875rem}
+.pd-specs dt{color:var(--sh-mute)}.pd-specs dd{margin:0;color:#e8edf1}
+.pd-kit{margin:0;padding-left:18px;color:#c9d2d9;font-size:.875rem;line-height:1.8}
+.pd-note{font-size:.8125rem;color:var(--sh-mute);margin:14px 0 0;line-height:1.7}
+.pd-buy{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.pd-buy .button{flex:1 1 200px}
+.pd-added{margin:12px 0 0;font-size:.875rem;color:#cfe0d6}
+.link-btn{border:0;background:none;color:#fff;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer;padding:6px 0}
+
+/* опції */
+.opt{border:0;margin:16px 0 0;padding:0;min-width:0}
+.opt legend{font-size:.8125rem;font-weight:600;color:#ced9e1;margin-bottom:9px;padding:0}
+.opt-list{display:flex;flex-wrap:wrap;gap:8px}
+.opt-list.col{flex-direction:column}
+.opt-list label{margin:0}
+.chip,.radio{position:relative;display:flex;align-items:center;gap:10px;min-height:46px;padding:10px 14px;border:1px solid #72899a66;background:#080e14;cursor:pointer;font-size:.875rem;font-weight:500;color:#e2ecf4}
+.chip input,.radio input{position:absolute;opacity:0;pointer-events:none}
+.chip:has(input:checked),.radio:has(input:checked){border-color:#e8eef3;box-shadow:inset 0 0 0 1px #e8eef3}
+.chip:has(input:focus-visible),.radio:has(input:focus-visible){outline:3px solid #c8dbed;outline-offset:3px}
+.radio span{display:grid;gap:2px}.radio small{font-size:.75rem;color:#9fafbd;font-weight:400}
+.radio:before{content:"";flex:none;width:16px;height:16px;border-radius:50%;border:1px solid #9fb0bf}
+.radio:has(input:checked):before{border:5px solid #e8edf1}
+.colors .chip .dot{width:20px;height:20px}
+
+/* вкладки «В наявності» / «Під замовлення» */
+.catalog-head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:14px 24px;margin:0 0 14px}
+.catalog-head .shop-section-title{margin:0}
+.shop-tabs{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--sh-line);background:#0a0f14}
+.shop-tabs [role=tab]{min-height:44px;padding:10px 18px;border:0;border-radius:0;background:transparent;color:var(--sh-mute);font:inherit;font-size:.875rem;font-weight:700;letter-spacing:.01em;cursor:pointer;white-space:nowrap;transition:background-color .2s,color .2s}
+.shop-tabs [role=tab]:hover{color:#fff}
+.shop-tabs [role=tab][aria-selected=true]{background:linear-gradient(180deg,#f3f6f8,#c9d2d9);color:#0f151b}
+.shop-tabs [role=tab]:focus-visible{outline:3px solid #c8dbed;outline-offset:2px}
+.tab-note{margin:0 0 22px;color:var(--sh-mute);font-size:.9375rem}
+/* наявність комплектації */
+.pc-stock,.pd-stock,.ci-stock{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:.8125rem;color:#cfe0d6}
+.pc-stock:before,.pd-stock:before,.ci-stock:before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:#6fd39a;box-shadow:0 0 10px #6fd39a80}
+.pc-stock.is-order,.pd-stock.is-order,.ci-stock.is-order{color:#ecd9b8}
+.pc-stock.is-order:before,.pd-stock.is-order:before,.ci-stock.is-order:before{background:#e3b25c;box-shadow:0 0 10px #e3b25c70}
+.pd-stock{display:flex;margin:-8px 0 20px;font-size:.875rem}
+.ci-stock{margin:-6px 0 10px;font-size:.75rem}
+.pc-opts{display:grid;gap:8px;margin:0;padding:0;list-style:none;font-size:.875rem;color:#d6dde3}
+.pc-opts li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.pc-opts b{font-weight:700;color:#f1f5f8;min-width:92px}
+.pc-opts span{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--sh-mute)}
+.pc-opts .dot{width:12px;height:12px;margin-right:1px}
+.chip-text{display:grid;gap:1px}
+.chip-stock{font-size:.6875rem;font-weight:500;color:#9fd8b6}
+.chip-stock.is-order{color:#e6c98f}
+.pd-track figure:not(.is-drawing) img{object-fit:cover}
+/* категорії */
+.shop-cats{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.shop-cats button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 14px;border:1px solid var(--sh-line2);background:transparent;color:#d6dde3;font:inherit;font-size:.8125rem;font-weight:600;cursor:pointer;transition:border-color .2s,color .2s}
+.shop-cats button:hover{color:#fff;border-color:#72899a}
+.shop-cats button[aria-pressed=true]{border-color:#e8eef3;box-shadow:inset 0 0 0 1px #e8eef3;color:#fff}
+.shop-cats button span{min-width:20px;padding:1px 6px;border-radius:9px;background:#1b232b;color:var(--sh-mute);font-size:.6875rem;font-weight:700;text-align:center}
+.shop-cats button:focus-visible{outline:3px solid #c8dbed;outline-offset:2px}
+.cat-group{display:grid;gap:22px}
+.cat-group+.cat-group{margin-top:34px}
+.cat-title{display:flex;align-items:baseline;gap:12px;margin:0;font-family:var(--display),sans-serif;font-size:clamp(1.4rem,2.2vw,1.9rem);font-weight:500;letter-spacing:-.005em}
+.cat-title span{font-family:Manrope,sans-serif;font-size:.8125rem;font-weight:700;color:var(--sh-mute)}
+
+/* кількість */
+.qty{display:flex;align-items:stretch;border:1px solid #72899a66;background:#080e14}
+.qty button{width:46px;min-height:52px;border:0;background:transparent;color:#e8edf1;font-size:1.3rem;cursor:pointer}
+.qty input{width:56px;min-height:52px;border:0;padding:0;background:transparent;box-shadow:none;text-align:center;font-size:1rem;color:#e8edf1;-moz-appearance:textfield}
+.qty input::-webkit-inner-spin-button,.qty input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.qty.small button{width:38px;min-height:40px}.qty.small input{width:40px;min-height:40px}
+
+/* кошик */
+.cart-dialog{width:min(560px,100%);max-width:100%;height:100dvh;max-height:100dvh;margin:0 0 0 auto}
+.cart-body{padding:18px 20px 40px}
+.cart-items{display:grid;gap:14px}
+.cart-item{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;padding-bottom:14px;border-bottom:1px solid var(--sh-line2)}
+.cart-item img{width:72px;height:96px;object-fit:cover;background:var(--sh-photo)}
+.ci-name{font-weight:600;margin:0 0 4px;line-height:1.4}
+.ci-opt{font-size:.8125rem;color:var(--sh-mute);margin:0 0 10px}
+.ci-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ci-sum{font-weight:700;white-space:nowrap}
+.ci-remove{border:0;background:none;color:#c2d4e1;text-decoration:underline;font:inherit;font-size:.75rem;cursor:pointer;padding:8px 0}
+.cart-total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:18px 0 0;font-size:1rem}
+.cart-total b{font-family:var(--display),sans-serif;font-size:2rem;font-weight:500;white-space:nowrap}
+.cart-empty{color:var(--sh-mute);margin:10px 0}
+.shop-page form.checkout{margin-top:22px;padding:22px 18px;box-shadow:none}
+.checkout h3{font-family:var(--display),sans-serif;font-size:1.6rem;font-weight:500;letter-spacing:0;margin:0 0 6px}
+.checkout .opt{margin-top:22px}
+.checkout .extra-fields{margin:20px 0 0}
+.checkout .submit-button{margin-top:22px}
+.co-status{margin:16px 0 0;padding:14px;border:1px solid #ce9c85;background:#2a1a14;color:#ffd9c7;font-size:.875rem;line-height:1.6}
+.order-done{margin-top:20px;padding:24px 20px;border:1px solid #6fd39a80;background:#0f1d17}
+.order-done h3{font-family:var(--display),sans-serif;font-size:2rem;font-weight:500;letter-spacing:0;margin:0 0 10px}
+.order-done h3 span{white-space:nowrap}
+.order-done p{color:#d4e6dc;margin:0 0 10px;font-size:.9375rem}
+
+@media(max-width:900px){
+  .product-card{grid-template-columns:1fr}
+  .pc-media img{aspect-ratio:4/5}
+  .pd-body{grid-template-columns:1fr;gap:22px;padding:14px}
+  .pd-gallery{position:static}
+  .shop-info{grid-template-columns:1fr;gap:22px}
+}
+@media(max-width:600px){
+  .shop-page .cart-btn{display:none}
+  .catalog-head{flex-direction:column;align-items:stretch}
+  .shop-tabs{display:flex}
+  .shop-tabs [role=tab]{flex:1 1 0;padding:10px 8px}
+  .product-dialog,.cart-dialog{width:100%;max-width:100%}
+  .shop-catalog{padding-top:30px}
+  .pc-facts li{font-size:.75rem;padding:6px 9px}
+  .product-dialog{width:100vw;max-width:100vw;height:100dvh;margin:0}
+  .pd-track img{aspect-ratio:4/5}
+  .pd-specs div{grid-template-columns:1fr;gap:3px}
+  .cart-body{padding:14px 14px 40px}
+  .shop-page form.checkout{padding:18px 14px}
+  .shop-info{padding-bottom:40px}
+}
+@media(prefers-reduced-motion:reduce){.pc-media img{transition:none}.pd-track{scroll-behavior:auto}}
