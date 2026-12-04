@@ -83,7 +83,7 @@ function gtag_report_conversion(url) {
       <h2 id="pd-title"></h2>
       <p class="pd-price"><b id="pd-price"></b> <span id="pd-vat"></span></p>
       <p class="pd-stock" id="pd-stock" hidden></p>
-      <fieldset class="opt"><legend>Опори</legend><div id="pd-variants" class="opt-list"></div></fieldset>
+      <fieldset class="opt" id="pd-variants-box"><legend id="pd-variants-title">Опори</legend><div id="pd-variants" class="opt-list"></div></fieldset>
       <fieldset class="opt"><legend>Колір</legend><div id="pd-colors" class="opt-list colors"></div></fieldset>
       <div class="pd-buy">
         <div class="qty" aria-label="Кількість"><button type="button" data-qty="-1" aria-label="Менше">−</button><input id="pd-qty" type="number" inputmode="numeric" min="1" max="999" value="1" aria-label="Кількість, шт."><button type="button" data-qty="1" aria-label="Більше">+</button></div>
@@ -93,7 +93,7 @@ function gtag_report_conversion(url) {
       <div id="pd-desc" class="pd-desc"></div>
       <h3>Характеристики</h3>
       <dl id="pd-specs" class="pd-specs"></dl>
-      <h3>Комплектація</h3>
+      <h3 id="pd-kit-title">Комплектація</h3>
       <ul id="pd-kit" class="pd-kit"></ul>
       <p id="pd-not" class="pd-note"></p>
       <p id="pd-safety" class="pd-note"></p>
@@ -140,5 +140,5 @@ function gtag_report_conversion(url) {
   </div>
 </dialog>
 
-<script src="/shop/shop.js?v=3" defer></script>
+<script src="/shop/shop.js?v=4" defer></script>
 </body></html>

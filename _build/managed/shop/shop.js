@@ -4,7 +4,7 @@
 (() => {
 'use strict';
 const ENDPOINT = 'https://ensxnbmrcxgalvjwwzbf.supabase.co/functions/v1/site-lead';
-const DATA_VERSION = '4';
+const DATA_VERSION = '5';
 const CART_KEY = 'ironShopCart:v1', ORDER_KEY = 'ironShopOrderKey', TAB_KEY = 'ironShopTab', CAT_KEY = 'ironShopCat';
 const TABS = ['stock', 'order'];
 const openedAt = Date.now();
@@ -91,7 +91,7 @@ function renderCats() {
   const box = $('#shop-cats'), used = usedCats();
   if (!cats().length) { box.hidden = true; box.innerHTML = ''; return; }
   const n = id => DATA.products.filter(p => (id === 'all' || catOf(p).id === id) && combos(p, tab).length).length;
-  box.innerHTML = [{ id: 'all', label: 'Усі категорії' }].concat(used)
+  box.innerHTML = [{ id: 'all', label: 'Усі категорії' }].concat(used.filter(c => c.id === cat || n(c.id) > 0))   // порожні на цій вкладці не показуємо
     .map(c => `<button type="button" data-cat="${esc(c.id)}" aria-pressed="${c.id === cat}">${esc(c.label)} <span>${n(c.id)}</span></button>`).join('');
   box.hidden = false;
 }
@@ -127,7 +127,8 @@ function cardHtml(p, cs) {
     .map(({ v, cols }) => {
       const dot = c => `<i class="dot" style="background:${esc(c.hex)}" title="${esc(c.label)}" aria-hidden="true"></i>`;
       const txt = cols.length === total && total > 2 ? cols.map(dot).join('') + 'усі кольори' : cols.map(c => dot(c) + esc(lc(c.label))).join(', ');
-      return `<li><b>${esc(cap(v.short || v.label))}</b><span>${txt}</span></li>`;
+      if (!txt) return '';
+      return `<li><b>${esc(p.variants.length > 1 ? cap(v.short || v.label) : 'Колір')}</b><span>${txt}</span></li>`;
     }).join('');
   const heights = [...new Set(cs.map(x => x.v.height).filter(Boolean))];
   const facts = [...(p.facts || [])]; if (heights.length) facts.splice(1, 0, 'висота ' + heights.join(' або '));
@@ -159,12 +160,15 @@ function openProduct(id, o = {}, push = true) {
   cur = { p, vid: v0.id, cid: c0 ? c0.id : null, view: null, imgs: [] };
   $('#pd-model').textContent = p.model;
   $('#pd-title').textContent = p.name;
+  $('#pd-variants-title').textContent = p.variantTitle || 'Варіант';
+  $('#pd-variants-box').hidden = p.variants.length < 2;   // один розмір — вибирати нічого
   $('#pd-variants').innerHTML = p.variants.map(v => `<label class="chip"><input type="radio" name="pd-variant" value="${esc(v.id)}"${v.id === cur.vid ? ' checked' : ''}>${esc(v.label)}</label>`).join('');
   $('#pd-colors').closest('fieldset').hidden = !(p.colors || []).length;
   renderColorChips();
   $('#pd-desc').innerHTML = (p.description || []).map(t => `<p>${esc(t)}</p>`).join('');
   $('#pd-specs').innerHTML = (p.specs || []).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
   $('#pd-kit').innerHTML = (p.kit || []).map(k => `<li>${esc(k)}</li>`).join('');
+  $('#pd-kit-title').hidden = $('#pd-kit').hidden = !(p.kit || []).length;
   $('#pd-not').textContent = p.notIncluded ? 'Не входить у комплект: ' + p.notIncluded : '';
   $('#pd-safety').textContent = p.safety || '';
   $('#pd-qty').value = 1;
@@ -264,7 +268,7 @@ function orderText(f) {
   const L = lines(), P = DATA.payments || {};
   const known = L.every(l => l.sum != null), total = L.reduce((a, l) => a + (l.sum || 0), 0);
   const out = ['IRON SHOP — замовлення з сайту', 'Товари:'];
-  L.forEach(({ x, p, v, c, s, sum }, i) => out.push(`${i + 1}. ${p.name} (${v.code || v.id}, ${lc(v.label)}${c ? ', колір: ' + lc(c.label) : ''}, ${s.id === 'stock' ? 'в наявності' : 'під замовлення' + (s.lead ? ', ' + s.lead : '')}) — ${x.qty} шт. × ${v.price == null ? 'ціна за запитом' : money(v.price)}${sum == null ? '' : ' = ' + money(sum)}`));
+  L.forEach(({ x, p, v, c, s, sum }, i) => out.push(`${i + 1}. ${p.name} (${v.code ? v.code + ', ' : ''}${lc(v.label)}${c ? ', колір: ' + lc(c.label) : ''}, ${s.id === 'stock' ? 'в наявності' : 'під замовлення' + (s.lead ? ', ' + s.lead : '')}) — ${x.qty} шт. × ${v.price == null ? 'ціна за запитом' : money(v.price)}${sum == null ? '' : ' = ' + money(sum)}`));
   out.push(`Разом: ${money(total)}${DATA.vatIncluded ? ' з ПДВ' : ''}${known ? '' : ' + позиції за запитом'}`);
   out.push(f.delivery === 'np' ? `Доставка: Нова пошта — ${f.city}, ${f.branch}` : 'Доставка: самовивіз, с. Дубіївка');
   const pay = P[f.pay] || {};

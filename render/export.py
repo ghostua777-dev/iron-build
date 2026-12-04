@@ -10,7 +10,7 @@ r2 = ((xx - W / 2) / (W / 2)) ** 2 * 0.8 + ((yy - H / 2) / (H / 2)) ** 2 * 0.8
 vig = (1 - 0.085 * np.clip(r2, 0, 1.6))[..., None]
 rng = np.random.default_rng(7)
 n = 0
-for f in sorted(glob.glob(src + '/rack-007-*.png')):
+for f in sorted(glob.glob(src + '/*.png')):   # усі готові рендери з папки
     name = os.path.basename(f)[:-4]
     im = np.asarray(Image.open(f).convert('RGB')).astype(np.float32) * vig
     im = np.clip(im + rng.normal(0, 1.5, (H, W, 1)).astype(np.float32), 0, 255).astype(np.uint8)
