@@ -1,9 +1,9 @@
-# Медальниці: фотореалістичний рендер у Blender Cycles — сталева пластина 2 мм у фарбі RAL 7026 на стіні,
-# денне світло з вікна (тінь від рами на стіні). Кадри на малюнок:
-#   medals — з медалями на стрічках (головне фото), front — спереду з шириною 450 мм, detail — крупний план;
-#   hero — загальний вигляд без медалей (запасний ракурс).
-# Контури — з medal_trace.py (силует із фото власника, ширина 450 мм). Медалі й стрічки — умовні, для масштабу.
-# Запуск: /home/claude/bpyenv/bin/python medal_render.py '{"shapes":"medal_shapes.json","jobs":[{"design":"moi-peremohy","view":"medals"}]}'
+# Медальниці: фотореалістичний рендер у Blender Cycles — сталева пластина 2 мм у фарбі RAL 7026 на стіні.
+# Світло: "light":"studio" (на сайті з 06.12.2026: світла стіна, софтбокс ліворуч угорі) або "window" (сонце крізь раму).
+# Кадри на малюнок: hero — головне фото під кутом, front — спереду з шириною 450 мм, detail — крупний план;
+#   medals — з медалями на стрічках (власник забракував 05.12.2026, на сайт не ставимо).
+# Контури — з medal_trace.py (силует із фото власника) або medal_dxf.py (файл різу), ширина 450 мм.
+# Запуск: /home/claude/bpyenv/bin/python medal_render.py '{"shapes":"medal_shapes.json","light":"studio","wall":"#d2cac0","key_at":[-1.1,-0.55,2.35],"key":90,"sheen":2.5,"jobs":[{"design":"moi-peremohy","view":"hero"}]}'
 import bpy, sys, json, math, os, time, random
 from mathutils import Vector, Matrix
 from bpy_extras.object_utils import world_to_camera_view
@@ -81,12 +81,12 @@ def mat_paint():
     return m
 PAINT = mat_paint()
 
-# ---------- світло: вікно ліворуч угорі (сонце крізь раму) + м'яке заповнення ----------
+# ---------- світло ----------
+#   window — вікно ліворуч угорі (сонце крізь раму) + м'яке заповнення (кадри front/detail, як у інших виробів);
+#   studio — великий м'який софтбокс ліворуч угорі під гострим кутом до стіни: рівний градієнт на стіні,
+#            чітка тінь від контуру, видно товщину 2 мм; без тіней від рами (головне фото)
+LIGHT = cfg.get('light', 'window')
 SUN_DIR = Vector(cfg.get('sun_dir', (0.55, 0.62, -0.56))).normalized()       # куди світить: праворуч, у стіну, донизу
-sun_d = bpy.data.lights.new('sun', 'SUN'); sun_d.energy = float(cfg.get('sun', 3.2)); sun_d.angle = math.radians(float(cfg.get('sun_angle', 2.2)))
-sun_d.color = (1.0, 0.95, 0.88)
-sun = bpy.data.objects.new('sun', sun_d); scene.collection.objects.link(sun)
-sun.rotation_euler = SUN_DIR.to_track_quat('-Z', 'Y').to_euler()
 def box(name, size, loc, rot):
     bpy.ops.mesh.primitive_cube_add(size=1); o = bpy.context.object; o.name = name; o.scale = size; o.location = loc; o.rotation_euler = rot
     o.visible_camera = False; o.visible_glossy = False; o.visible_diffuse = False; o.visible_transmission = False
@@ -99,12 +99,25 @@ def window_frame(center, w=1.5, h=1.9, bar=0.07, out=3.0):
              ((bar, h, 0.02), ex * 0.0), ((w, bar, 0.02), ey * 0.12)]
     for i, (sz, off) in enumerate(parts):
         o = box('frame%d' % i, sz, Vector(center) + off, rot); o.data.materials.append(fm)
-window_frame(Vector(cfg.get('window_at', (-0.95, -1.05, 2.45))))
-def area(name, loc, target, size, power, color=(1, 1, 1)):
-    l = bpy.data.lights.new(name, 'AREA'); l.energy = power; l.size = size; l.color = color
+def area(name, loc, target, size, power, color=(1, 1, 1), size_y=None):
+    l = bpy.data.lights.new(name, 'AREA'); l.energy = power; l.color = color
+    if size_y: l.shape = 'RECTANGLE'; l.size = size; l.size_y = size_y
+    else: l.size = size
     o = bpy.data.objects.new(name, l); scene.collection.objects.link(o); o.location = loc
     o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
-area('fill', (1.6, -2.2, 1.7), (0, 0, ZC), 2.2, float(cfg.get('fill', 90)), (0.93, 0.96, 1.0))
+    return o
+if LIGHT == 'window':
+    sun_d = bpy.data.lights.new('sun', 'SUN'); sun_d.energy = float(cfg.get('sun', 3.2)); sun_d.angle = math.radians(float(cfg.get('sun_angle', 2.2)))
+    sun_d.color = (1.0, 0.95, 0.88)
+    sun = bpy.data.objects.new('sun', sun_d); scene.collection.objects.link(sun)
+    sun.rotation_euler = SUN_DIR.to_track_quat('-Z', 'Y').to_euler()
+    window_frame(Vector(cfg.get('window_at', (-0.95, -1.05, 2.45))))
+    area('fill', (1.6, -2.2, 1.7), (0, 0, ZC), 2.2, float(cfg.get('fill', 90)), (0.93, 0.96, 1.0))
+else:
+    ka = cfg.get('key_at', (-1.45, -0.95, ZC + 0.55)); kt = cfg.get('key_to', (0.05, 0.0, ZC - 0.05))
+    ks = cfg.get('key_size', (0.8, 1.3))
+    area('key', ka, kt, ks[0], float(cfg.get('key', 60)), (1.0, 0.96, 0.9), ks[1])
+    area('fill', cfg.get('fill_at', (1.5, -2.3, ZC + 0.3)), (0, 0, ZC), 2.0, float(cfg.get('fill', 22)), (0.92, 0.95, 1.0))
 # світла «картка» позаду камери: видно лише у відблисках металу (медалі), стіну не підсвічує
 def reflector():
     bpy.ops.mesh.primitive_plane_add(size=1); o = bpy.context.object; o.name = 'reflector'
@@ -121,6 +134,7 @@ def reflector():
     mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = 0.0; mr.inputs['From Max'].default_value = 1.55
     mr.inputs['To Min'].default_value = 0.05; mr.inputs['To Max'].default_value = float(cfg.get('reflector', 3.2))
     nt.links.new(mx.outputs['Value'], mr.inputs['Value']); nt.links.new(mr.outputs['Result'], em.inputs['Strength'])
+    global REFL_MR; REFL_MR = mr
     nt.links.new(em.outputs['Emission'], nt.nodes['Material Output'].inputs['Surface'])
     o.data.materials.append(m)
     o.visible_camera = False; o.visible_diffuse = False; o.visible_shadow = False; o.visible_transmission = False; o.visible_glossy = True
@@ -392,18 +406,54 @@ def look(loc, target, fov, dof=None):
     cam_data.shift_x = cam_data.shift_y = 0.0
     cam_data.dof.use_dof = bool(dof)
     if dof: cam_data.dof.focus_distance = d.length; cam_data.dof.aperture_fstop = dof
-def view(kind, sh, lowest=None):
+def frame_auto(sh, az, el, dist, fill, vpos=0.5, hpos=0.5, dof=None, sheen=0.0):
+    """Камера під кутом az (° праворуч від нормалі стіни) і el (° згори) на відстані dist від центру медальниці;
+    кут зору й напрям підбираються так, щоб медальниця займала частку fill ширини кадру,
+    а центр її рамки був на (hpos, vpos) кадру (vpos — від верху)."""
+    a, e = math.radians(az), math.radians(el)
+    C = Vector((0.0, PLATE_Y, ZC))
+    loc = C + Vector((dist * math.sin(a) * math.cos(e), -dist * math.cos(a) * math.cos(e), dist * math.sin(e)))
+    pts = [Vector((x * MM, yy, ZC + y * MM)) for p in sh['polys'] for (x, y) in p[::2] for yy in (Y_FRONT, Y_BACK)]
+    target, fov = C.copy(), 20.0
+    for _ in range(6):
+        look(loc, target, fov, dof)
+        bpy.context.view_layer.update()
+        cs = [world_to_camera_view(scene, cam, p) for p in pts]
+        x0, x1 = min(c.x for c in cs), max(c.x for c in cs)
+        y0, y1 = min(c.y for c in cs), max(c.y for c in cs)
+        tn = math.tan(math.radians(fov) / 2)
+        R3 = cam.matrix_world.to_3x3(); right, up = R3 @ Vector((1, 0, 0)), R3 @ Vector((0, 1, 0))
+        D = (target - loc).length
+        target = target + right * (((x0 + x1) / 2 - hpos) * 2 * tn * W / H * D) + up * (((y0 + y1) / 2 - (1 - vpos)) * 2 * tn * D)
+        fov = math.degrees(2 * math.atan(tn * (x1 - x0) / fill))
+    look(loc, target, fov, dof)
+    if dof: cam_data.dof.focus_distance = (C - loc).length          # різкість — на центрі медальниці
+    if sheen:   # картка-відбивач у дзеркальному напрямку від камери: м'який відблиск на напівматовій фарбі
+        p = loc - C; r = Vector((-p.x, p.y, -p.z)).normalized()
+        REFL.location = C + r * float(cfg.get('sheen_dist', 1.1)); REFL.scale = (1.1, 0.8, 1)
+        REFL.rotation_euler = (C - REFL.location).to_track_quat('Z', 'Y').to_euler()
+        REFL_MR.inputs['To Max'].default_value = sheen; REFL_MR.inputs['To Min'].default_value = sheen * 0.05
+    bpy.context.view_layer.update()
+    print('hero fov %.2f  bbox x %.3f…%.3f  y %.3f…%.3f' % (fov, x0, x1, 1 - y1, 1 - y0), flush=True)
+
+def view(kind, sh, lowest=None, jc=cfg):
     fx, fy = sh['focus']
-    if kind == 'hero':     # трохи збоку й згори, медальниця ≈ 80 % ширини кадру
-        look((0.34, -2.15, ZC + 0.16), (0.0, 0.0, ZC - 0.005), 20.0)
+    if kind == 'hero':     # головне фото: під кутом, медальниця ≈ 88 % ширини кадру, видно товщину й тінь на стіні
+        f = jc.get('hero_fstop')
+        frame_auto(sh, float(jc.get('hero_az', 26)), float(jc.get('hero_el', 6)), float(jc.get('hero_dist', 1.6)),
+                   float(jc.get('hero_fill', 0.88)), float(jc.get('hero_vpos', 0.47)), 0.5, float(f) if f else None,
+                   float(jc.get('sheen', 0.0)))
     elif kind == 'medals': # з медалями: увесь «водоспад» стрічок у кадрі, медальниця ≈ 80 % ширини
         top, bot = sh['height'] / 2, lowest
         mid = (top + bot) / 2 * MM
         hf = max((top - bot) + 2 * float(cfg.get('medals_margin', 48)), (450 + 2 * 58) * 4 / 3) * MM
         fov = math.degrees(2 * math.atan(hf / 2 / 2.27))
         look((0.30, -2.25, ZC + mid + 0.12), (0.0, 0.0, ZC + mid - 0.012), fov)
-    elif kind == 'front':  # строго спереду: для розміру
-        look((0.0, -2.6, ZC), (0.0, 0.0, ZC), 17.5)
+    elif kind == 'front':  # строго спереду: для розміру (під медальницею — розмірна лінія 450 мм)
+        if LIGHT == 'studio':
+            frame_auto(sh, 0.0, 0.0, 2.2, float(jc.get('front_fill', 0.84)), float(jc.get('front_vpos', 0.45)))
+        else:
+            look((0.0, -2.6, ZC), (0.0, 0.0, ZC), 17.5)
     elif kind == 'detail': # крупний план малюнка й напису, видно товщину 2 мм і краї різу
         t = (fx * MM, 0.0, ZC + fy * MM)
         look((t[0] - 0.20, -0.36, t[2] + 0.07), t, 30.0, dof=float(cfg.get('fstop', 2.2)))
@@ -411,22 +461,26 @@ def view(kind, sh, lowest=None):
 def dims_overlay(png, sh):
     from PIL import Image, ImageDraw, ImageFont
     im = Image.open(png).convert('RGB'); d = ImageDraw.Draw(im, 'RGBA'); S = im.size[0] / 1200
-    fl = ImageFont.truetype(os.path.join(HERE, 'tex', 'manrope-800-latin.ttf'), int(34 * S))
-    fc = ImageFont.truetype(os.path.join(HERE, 'tex', 'manrope-800-cyr.ttf'), int(34 * S))
+    FS = 38 if LIGHT == 'studio' else 34
+    fl = ImageFont.truetype(os.path.join(HERE, 'tex', 'manrope-800-latin.ttf'), int(FS * S))
+    fc = ImageFont.truetype(os.path.join(HERE, 'tex', 'manrope-800-cyr.ttf'), int(FS * S))
     hw, hh = sh['width'] / 2, sh['height'] / 2
     def pr(x, z):
         c = world_to_camera_view(scene, cam, Vector((x * MM, -0.003, ZC + z * MM))); return (c.x * im.size[0], (1 - c.y) * im.size[1])
-    col = (251, 248, 243, 255)
+    dark = LIGHT == 'studio'                       # на світлій стіні — темні лінії й напис, на теплій сірій — світлі
+    col = (52, 58, 60, 255) if dark else (251, 248, 243, 255)
+    ext = (52, 58, 60, 150) if dark else (251, 248, 243, 190)
+    halo = (236, 231, 224, 120) if dark else (40, 32, 26, 90)
     y = -hh - 34
     a, b = pr(-hw, y), pr(hw, y)
-    for x in (-hw, hw): d.line([pr(x, -hh - 6), pr(x, y - 12)], fill=(251, 248, 243, 190), width=max(1, round(1.4 * S)))
+    for x in (-hw, hw): d.line([pr(x, -hh - 6), pr(x, y - 12)], fill=ext, width=max(1, round(1.4 * S)))
     d.line([a, b], fill=col, width=max(1, round(2.2 * S)))
     for p, s in ((a, 1), (b, -1)):
         L, Wd = 15 * S, 5.5 * S; d.polygon([p, (p[0] + s * L, p[1] - Wd), (p[0] + s * L, p[1] + Wd)], fill=col)
     t1, t2 = '450', ' мм'; w1 = d.textlength(t1, font=fl); w2 = d.textlength(t2, font=fc)
     x0 = (a[0] + b[0]) / 2 - (w1 + w2) / 2; y0 = a[1] + 12 * S
     for (tx, font, s) in ((x0, fl, t1), (x0 + w1, fc, t2)):
-        d.text((tx, y0), s, font=font, fill=col, stroke_width=round(3 * S), stroke_fill=(40, 32, 26, 90))
+        d.text((tx, y0), s, font=font, fill=col, stroke_width=round(3 * S), stroke_fill=halo)
     im.save(png)
 
 made, kits = {}, {}
@@ -439,8 +493,8 @@ for job in cfg['jobs']:
     for k, (objs, _) in kits.items():
         for o in objs: o.hide_render = not (k == des and kind == 'medals')
     o, sh = made[des]
-    REFL.hide_render = kind not in cfg.get('reflector_views', ['medals'])
-    view(kind, sh, kits[des][1] if kind == 'medals' else None)
+    REFL.hide_render = kind not in cfg.get('reflector_views', ['medals']) and not (kind == 'hero' and float(job.get('sheen', cfg.get('sheen', 0))) > 0)
+    view(kind, sh, kits[des][1] if kind == 'medals' else None, dict(cfg, **job))
     scene.cycles.samples = int(job.get('samples', cfg.get('samples', 64)))
     out = os.path.join(OUT, job.get('name', f'medal-hanger-ral7026-{des}-{kind}') + '.png')
     scene.render.filepath = out

@@ -1,6 +1,6 @@
 {
-  "version": 12,
-  "updated": "2026-12-05",
+  "version": 13,
+  "updated": "2026-12-06",
   "currency": "UAH",
   "vatIncluded": true,
   "payments": {
@@ -504,6 +504,10 @@
         "views": {
           "moi-peremohy": [
             [
+              "moi-peremohy",
+              "малюнок «Мої перемоги (гори)»"
+            ],
+            [
               "moi-peremohy-dims",
               "ширина 450 мм"
             ],
@@ -513,6 +517,10 @@
             ]
           ],
           "vyshche-za-vchora": [
+            [
+              "vyshche-za-vchora",
+              "малюнок «Вище за вчора»"
+            ],
             [
               "vyshche-za-vchora-dims",
               "ширина 450 мм"
@@ -524,6 +532,10 @@
           ],
           "bizhu-do-mety": [
             [
+              "bizhu-do-mety",
+              "малюнок «Біжу до мети»"
+            ],
+            [
               "bizhu-do-mety-dims",
               "ширина 450 мм"
             ],
@@ -533,6 +545,10 @@
             ]
           ],
           "mii-temp": [
+            [
+              "mii-temp",
+              "малюнок «Мій темп»"
+            ],
             [
               "mii-temp-dims",
               "ширина 450 мм"
@@ -544,6 +560,10 @@
           ],
           "do-finishu": [
             [
+              "do-finishu",
+              "малюнок «До фінішу»"
+            ],
+            [
               "do-finishu-dims",
               "ширина 450 мм"
             ],
@@ -553,6 +573,10 @@
             ]
           ],
           "krok-za-krokom": [
+            [
+              "krok-za-krokom",
+              "малюнок «Крок за кроком»"
+            ],
             [
               "krok-za-krokom-dims",
               "ширина 450 мм"
@@ -564,6 +588,10 @@
           ],
           "krok-do-vershyny": [
             [
+              "krok-do-vershyny",
+              "малюнок «Крок до вершини»"
+            ],
+            [
               "krok-do-vershyny-dims",
               "ширина 450 мм"
             ],
@@ -573,6 +601,10 @@
             ]
           ],
           "zdobuto-pratseiu": [
+            [
+              "zdobuto-pratseiu",
+              "малюнок «Здобуто працею»"
+            ],
             [
               "zdobuto-pratseiu-dims",
               "ширина 450 мм"
@@ -584,6 +616,10 @@
           ],
           "syla-v-meni": [
             [
+              "syla-v-meni",
+              "малюнок «Сила в мені»"
+            ],
+            [
               "syla-v-meni-dims",
               "ширина 450 мм"
             ],
@@ -593,6 +629,10 @@
             ]
           ],
           "moi-peremohy-laur": [
+            [
+              "moi-peremohy-laur",
+              "малюнок «Мої перемоги (лаври)»"
+            ],
             [
               "moi-peremohy-laur-dims",
               "ширина 450 мм"
