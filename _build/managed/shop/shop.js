@@ -4,7 +4,7 @@
 (() => {
 'use strict';
 const ENDPOINT = 'https://ensxnbmrcxgalvjwwzbf.supabase.co/functions/v1/site-lead';
-const DATA_VERSION = '9';
+const DATA_VERSION = '10';
 const CART_KEY = 'ironShopCart:v1', ORDER_KEY = 'ironShopOrderKey', TAB_KEY = 'ironShopTab', CAT_KEY = 'ironShopCat';
 const TABS = ['stock', 'order'];
 const openedAt = Date.now();
