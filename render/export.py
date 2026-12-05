@@ -3,7 +3,7 @@ import sys, os, glob
 import numpy as np
 from PIL import Image
 src = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out')
-dst = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '_build', 'managed', 'shop', 'img')
+dst = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '_build', 'managed', 'shop', 'img')   # 2-й аргумент — папка для превью
 H, W = 1600, 1200
 yy, xx = np.mgrid[0:H, 0:W]
 r2 = ((xx - W / 2) / (W / 2)) ** 2 * 0.8 + ((yy - H / 2) / (H / 2)) ** 2 * 0.8

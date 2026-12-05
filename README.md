@@ -83,7 +83,7 @@ python3 export.py out            # виньетка, зерно, WebP → _build
 
 ## Фотореалистичный рендер (Blender Cycles)
 
-Фотореалистичные фото товаров считаются в Blender: та же студия и те же ракурсы, что в three.js-сценах, но с настоящим светом, отражениями и тенями. На сайт они попадают только после одобрения владельца.
+Фотореалистичные фото товаров считаются в Blender: та же студия и те же ракурсы, что в three.js-сценах, но с настоящим светом, отражениями и тенями. На сайт они попадают только после одобрения владельца. Сейчас в магазине — рендеры Blender (одобрены 05.12.2026): шафа 6 кадров, стойка 18.
 
 ```bash
 cd render
@@ -92,6 +92,7 @@ python3 ../tools/serve.py . 8790 &
 python3 export_glb.py                 # сцены → glb/ (студия, стойка, шафа закрыта/открыта) + glb/views.json
 ../.bpyenv/bin/python blender_render.py '{"product":"cabinet","samples":40,"exposure":-0.85,"key":500,"fill":120,"top":70,"world":0.18,"ao_min":0.15,"ao_dist":0.008,"jobs":[{"view":"hero","color":"black","name":"cabinet-iron-customs-black-hero"}]}'
 python3 export.py out_cycles          # виньетка, зерно, WebP → _build/managed/shop/img
+python3 export.py out_cycles /tmp/prev # то же, но в отдельную папку — для превью владельцу
 ```
 
 - `product`: `rack` (цвета `white`, `ral7026`, `black`; ракурсы hero, dims, side, back, top, base) или `cabinet` (`black`; hero, front, open, dims, emblem, lettering).
