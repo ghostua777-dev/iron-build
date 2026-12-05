@@ -6,7 +6,7 @@
 
 | Путь | Что это |
 |---|---|
-| `netlify.toml` | Команда сборки для Netlify (проект `zesty-elf-15ddae`, site id `63bc7565-afcd-4c7d-91d7-c1eb576fe7fc`). |
+| `netlify.toml` | Команда сборки для Netlify (проект `zesty-elf-15ddae`, site id `63bc7565-afcd-4c7d-91d7-c1eb576fe7fc`). Там же проксі `/citadel/*` на проєкт `citadel-iron` (розділ CITADEL, репо `ghostua777-dev/citadel-site`): сборка его не зеркалит (`PROXIED` в `build.mjs`), пункт меню CITADEL добавляется в шапку всех страниц. |
 | `_build/build.mjs` | Сборка: скачивает текущий живой сайт целиком, добавляет «Iron Shop» в меню всех страниц, вносит точечные правки текста и кладёт поверх файлы из `_build/managed/`. |
 | `_build/config.json` | Адрес сайта, пункт меню и `textPatches` — точечные правки текста на скачанных страницах. |
 | `_build/managed/` | Файлы, которые всегда берутся отсюда: главная `index.html` + `home.css`, магазин `shop.html`, `shop/shop.js`, `shop/shop.css`, `shop/nav.css`, `shop/products.json`, `shop/img/`. |
