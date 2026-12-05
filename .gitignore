@@ -8,3 +8,10 @@ __pycache__/
 .DS_Store
 render/glb/
 .bpyenv/
+# КС400: сітки з 3D-моделі КД власника й проміжні файли рендера — не публікуємо
+render/ks400/*.obj
+render/ks400/*_pts.json
+render/ks400/*.blend
+render/ks400/*.blend1
+render/ks400/shop/
+render/ks400/final/
