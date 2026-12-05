@@ -92,12 +92,14 @@ python3 export.py out            # виньетка, зерно, WebP → _build
 
 ```bash
 cd render
-python3 medal_trace.py medal_src medal_shapes.json          # силуэты → контуры в мм
-../.bpyenv/bin/python medal_render.py '{"shapes":"medal_shapes.json","out":"out_medal","samples":24,"jobs":[{"design":"moi-peremohy","view":"hero","name":"medal-hanger-ral7026-moi-peremohy"}]}'
+python3 medal_trace.py medal_src medal_shapes.json          # силуэты → контуры в мм + планки для лент
+../.bpyenv/bin/python medal_render.py '{"shapes":"medal_shapes.json","out":"out_medal","samples":40,"jobs":[{"design":"moi-peremohy","view":"medals","name":"medal-hanger-ral7026-moi-peremohy"}]}'
 python3 export.py out_medal                                  # виньетка, зерно, WebP → _build/managed/shop/img
 ```
 
-- Кадры на рисунок: `hero` → `medal-hanger-ral7026-<рисунок>`, `front` (с размером 450 мм) → `…-dims`, `detail` (крупный план) → `…-detail`. Один кадр — около 1,5–2 минут.
+- Кадры на рисунок: `medals` (главный: с медалями на лентах) → `medal-hanger-ral7026-<рисунок>`, `front` (с размером 450 мм) → `…-dims`, `detail` (крупный план) → `…-detail`; `hero` — общий вид без медалей (запасной). Один кадр — около 2 минут при 40 сэмплах.
+- Трассировка (v2): субпиксельный контур, острые углы восстанавливаются, прямые участки — точные прямые (почти горизонтальные и вертикальные — строго), круглые отверстия — окружности, наклон фото выравнивается. В `medal_shapes.json` для каждого рисунка ещё `bars` — верхние края планок, на которые вешают ленты (гребёнки и крючки), и `screws` — отверстия под шурупы. `medal_shapes.json` генерируется, в репозиторий не кладём.
+- Медали и ленты в кадре `medals` условные, для масштаба: раскладка одна для всех рисунков (`LAYOUT`, `MEDALS`, `DROPS` в `medal_render.py`), цвета лент перемешиваются по рисунку. Звезду не показываем (`SKIP`, просьба владельца); в лентах нет оранжево-чёрных сочетаний (похожи на «георгиевскую») и флагов. Если на рисунке нашлись не все колонки планок, недостающая достраивается сдвигом соседней на шаг колонок.
 - Новый рисунок: фото в `medal_src/<slug>.jpg`, трассировка, рендер трёх кадров и вариант в `products.json` (`support` = slug, в `media.views` — три кадра).
 
 ## Фотореалистичный рендер (Blender Cycles)
