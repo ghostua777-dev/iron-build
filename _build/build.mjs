@@ -1,6 +1,6 @@
 // IRON ONE · ironbuild.org — збірка сайту на Netlify.
 // 1) Знімає з живого сайту всі його файли як є (сторінки, стилі, скрипти, картинки).
-// 2) Додає файли Iron Shop з _build/managed (вони завжди беруться з цієї збірки, не з сайту).
+// 2) Додає файли з _build/managed: Iron Shop і головну сторінку (вони завжди беруться з цієї збірки, не з сайту).
 // 3) За config.json додає пункт «Iron Shop» у меню і кнопку в шапку на мобільних.
 // Будь-яка помилка завантаження = збірка падає, і на сайті лишається попередня версія.
 import { mkdir, writeFile, readFile, readdir, stat, copyFile } from 'node:fs/promises';
@@ -234,6 +234,19 @@ if (CFG.navLink) {
       await writeFile(sm, x); log('sitemap.xml: added /shop');
     }
   }
+}
+
+// Точкові правки тексту на скачаних сторінках (config.json → textPatches): факти, які підтвердив власник.
+// Знайшли старий текст — замінюємо; бачимо вже новий — нічого не робимо; інакше лише попередження.
+for (const tp of CFG.textPatches || []) {
+  const v = [...saved.values()].find(x => x.file === tp.file);
+  if (!v) { warnings.push(`text patch: ${tp.file} was not mirrored`); continue; }
+  const fp = path.join(DIST, v.file);
+  const s = await readFile(fp, 'utf8');
+  const re = new RegExp(tp.find, 'g');
+  if (re.test(s)) { await writeFile(fp, s.replace(new RegExp(tp.find, 'g'), tp.replace)); log(`text patch ${tp.file}: ${tp.note}`); }
+  else if (tp.done && s.includes(tp.done)) log(`text patch ${tp.file}: already applied`);
+  else warnings.push(`text patch ${tp.file}: text not found (${tp.note})`);
 }
 
 await copyManaged();

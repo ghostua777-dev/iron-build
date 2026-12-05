@@ -1,5 +1,14 @@
 {
   "origin": "https://ironbuild.org",
   "navLink": true,
-  "navCssVersion": 1
+  "navCssVersion": 1,
+  "textPatches": [
+    {
+      "file": "/production.html",
+      "note": "токарна обробка: діаметр до 400 мм (підтвердив власник 05.12.2026)",
+      "find": "Діаметр(?:\\s|&nbsp;|&#160;)*(?:—|&mdash;|&#8212;)(?:\\s|&nbsp;|&#160;)*до(?:\\s|&nbsp;|&#160;)*300(?:\\s|&nbsp;|&#160;)*мм",
+      "replace": "Діаметр — до 400 мм",
+      "done": "Діаметр — до 400 мм"
+    }
+  ]
 }

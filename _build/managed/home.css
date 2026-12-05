@@ -1,0 +1,238 @@
+/* IRON ONE · головна сторінка (2026-12). Підключається після styles/editorial/metallic/entrance/production.css
+   і додає нові блоки: факти в першому екрані, стрічку послуг, «Про нас», переваги, «Для кого», порівняння,
+   параметри послуг, вироби + Iron Shop, фото цеху, парк обладнання, заклик до розрахунку. */
+.home-page{--h-panel:#0d1217;--h-panel-2:#121a21;--h-line:#ffffff1a;--h-muted:#a1aebb;--h-soft:#c4ced7;--h-title:#eef2f5}
+.home-page main section[id],.home-page footer[id]{scroll-margin-top:96px}
+
+/* перший екран */
+.home-hero .hero-grid{min-height:0;padding:96px 0 112px}
+.home-hero h1.entrance-title{font-size:clamp(3.4rem,6.2vw,6.6rem)}
+.home-hero .hero-description{max-width:540px}
+.hero-facts{position:relative;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:1000px;margin:58px 0 0;border-top:1px solid #ffffff26}
+.hero-facts>div{padding:22px 26px 0 0}
+.hero-facts>div+div{padding-left:26px;border-left:1px solid #ffffff1a}
+.hero-facts dt{font-family:var(--display);font-weight:500;font-size:clamp(1.9rem,2.7vw,2.7rem);line-height:1;letter-spacing:-.01em;white-space:nowrap;background:var(--steel);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #2c3845)}
+.hero-facts dd{margin:12px 0 0;font-size:.8125rem;line-height:1.55;color:#aebbc6;max-width:210px}
+
+/* стрічка послуг */
+.ticker{overflow:hidden;background:linear-gradient(180deg,#10161b,#0a0e12);border-block:1px solid #ffffff14}
+.ticker-track{display:flex;width:max-content;animation:home-ticker 52s linear infinite}
+.ticker-list{display:flex;margin:0;padding:0;list-style:none}
+.ticker-list li{display:flex;align-items:center;padding:19px 0;font-family:var(--display);font-size:1.05rem;letter-spacing:.06em;text-transform:uppercase;color:#c3ced8;white-space:nowrap}
+.ticker-list li:after{content:"";width:6px;height:6px;margin:0 30px;transform:rotate(45deg);background:#7f95a8}
+.ticker:hover .ticker-track,.motion-paused .ticker-track,.page-hidden .ticker-track,.intro-active .ticker-track{animation-play-state:paused}
+@keyframes home-ticker{to{transform:translateX(-50%)}}
+
+/* загальне для нових секцій */
+.home-page .about-copy .eyebrow,.home-page .shop-feature-copy .eyebrow,.lead-band .eyebrow{color:#92a3b2;font-size:.75rem;letter-spacing:.16em}
+.home-why,.home-compare,.home-products{border-block:1px solid #ffffff10}
+
+/* про нас */
+.about-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:72px;align-items:center}
+.about-copy h2{margin-bottom:28px}
+.about-copy p{color:var(--h-muted);line-height:1.75;margin:0 0 14px;max-width:560px}
+.about-copy .about-lead{font-size:1.125rem;color:#dbe3ea;line-height:1.7}
+.about-links{display:flex;flex-wrap:wrap;align-items:center;gap:14px 26px;margin-top:30px}
+.about-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin:0;background:#ffffff1c;border:1px solid #ffffff1c}
+.about-stats>div{display:flex;flex-direction:column;justify-content:space-between;min-height:200px;padding:30px 28px 28px;background:#0b1015}
+.about-stats dt{font-family:var(--display);font-weight:500;font-size:clamp(3.4rem,5vw,4.8rem);line-height:1;background:var(--steel);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #26323d)}
+.about-stats dd{margin:18px 0 0;color:#a9b5c0;font-size:.9rem;line-height:1.55}
+
+/* чому IRON ONE */
+.home-why{background:radial-gradient(ellipse at 85% 0,#1a2732 0,transparent 55%),#0b0f13}
+.why-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.why-grid article{padding:30px 28px;background:linear-gradient(180deg,#121a21,#0d1318);border:1px solid #ffffff14;transition:border-color .25s,transform .25s}
+.why-grid article:hover{border-color:#b9cad966;transform:translateY(-3px)}
+.why-ico{display:block;width:46px;height:46px;color:#cdd8e1;margin-bottom:24px}
+.why-grid h3,.client-card h3,.tech-card h3,.products-grid h3,.park-row h3,.shop-feature-copy h3{font-family:var(--display);font-weight:500;letter-spacing:.01em;color:var(--h-title)}
+.why-grid h3{font-size:1.5rem;margin:0 0 12px}
+.why-grid p{margin:0;color:var(--h-muted);font-size:.9375rem;line-height:1.7}
+
+/* для кого */
+.clients-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.client-card{display:flex;flex-direction:column;padding:40px;background:var(--h-panel);border:1px solid #ffffff1c}
+.client-card--b2b{background:linear-gradient(140deg,#1a2530 0%,#0e141a 72%);border-color:#b8cad940}
+.client-kicker{margin:0 0 14px;font-size:.75rem;letter-spacing:.16em;text-transform:uppercase;color:#9fb3c4}
+.client-card h3{font-size:clamp(1.8rem,2.4vw,2.4rem);line-height:1.1;margin:0 0 26px}
+.client-card ul{display:grid;gap:13px;margin:0 0 34px;padding:0;list-style:none}
+.client-card li{position:relative;padding-left:30px;color:#c2ccd5;line-height:1.55}
+.client-card li:before{content:"";position:absolute;left:2px;top:.42em;width:13px;height:7px;border-left:2px solid #b9cad9;border-bottom:2px solid #b9cad9;transform:rotate(-45deg)}
+.client-card .button{margin-top:auto;align-self:flex-start}
+
+/* порівняння */
+.home-compare{background:#0b0f13}
+.compare{border:1px solid #ffffff1c}
+.compare-head,.compare-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr)}
+.compare-head span{padding:18px 24px;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:#93a5b4;border-bottom:1px solid #ffffff1c}
+.compare-row>span{padding:19px 24px;border-bottom:1px solid #ffffff12;line-height:1.5}
+.compare-row:last-child>span{border-bottom:0}
+.compare-head span:last-child,.compare-row .c-us{background:#b9cad90c;border-left:1px solid #b9cad940}
+.compare-head span:last-child{color:#eef3f7}
+.c-label{color:#e3e9ee;font-weight:600}
+.c-them{color:#8e9daa}
+.c-us{position:relative;padding-left:52px!important;color:#f1f5f8;font-weight:600}
+.c-us:before{content:"";position:absolute;left:25px;top:1.45em;width:12px;height:6px;border-left:2px solid #c9d8e4;border-bottom:2px solid #c9d8e4;transform:rotate(-45deg)}
+
+/* послуги й параметри */
+.tech-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.tech-card{display:flex;flex-direction:column;padding:28px;background:var(--h-panel);border:1px solid #ffffff17;transition:border-color .25s}
+.tech-card:hover{border-color:#b9cad955}
+.tech-head{display:flex;align-items:baseline;gap:14px;margin-bottom:20px}
+.tech-num{font-family:var(--display);font-size:1rem;color:#6f8698}
+.tech-card h3{font-size:1.45rem;margin:0}
+.tech-card dl{margin:0 0 18px;border-top:1px solid #ffffff14}
+.tech-card dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:11px 0;border-bottom:1px solid #ffffff14}
+.tech-card dt{color:#93a3b1;font-size:.875rem}
+.tech-card dd{margin:0;color:#eef3f6;font-weight:700;font-size:.9375rem;white-space:nowrap;text-align:right}
+.tech-card p{margin:0 0 18px;color:var(--h-muted);font-size:.875rem;line-height:1.65}
+.tech-card>.text-link{margin-top:auto;align-self:flex-start}
+.tech-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;padding:0;list-style:none}
+.tech-chips a{display:inline-flex;align-items:center;min-height:38px;padding:6px 13px;border:1px solid #ffffff2b;font-size:.8125rem;color:#dbe4eb;transition:border-color .2s,color .2s}
+.tech-chips a:hover{border-color:#d7e5f0;color:#fff}
+.tech-cta{display:flex;justify-content:space-between;align-items:center;gap:28px;margin-top:22px;padding:26px 30px;border:1px solid #b9cad933;background:linear-gradient(110deg,#17212a,#0d1318)}
+.tech-cta p{margin:0;color:#c3ced8;line-height:1.6}
+.tech-cta strong{color:#fff}
+.tech-cta .button{flex-shrink:0}
+
+/* вироби */
+.home-products{background:radial-gradient(ellipse at 8% 100%,#17222b 0,transparent 55%),#0b0f13}
+.products-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#ffffff17;border:1px solid #ffffff17}
+.products-grid article{padding:30px 28px 32px;background:#0b1015}
+.p-num{display:block;margin-bottom:20px;font-family:var(--display);font-size:2.6rem;line-height:1;color:#5e778a99;text-shadow:1px 2px 0 #04090e}
+.products-grid h3{font-size:1.4rem;margin:0 0 10px}
+.products-grid p{margin:0;color:var(--h-muted);font-size:.9375rem;line-height:1.65}
+.shop-feature{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr) minmax(0,.85fr);gap:18px;margin-top:40px}
+.shop-feature-copy{display:flex;flex-direction:column;justify-content:center;padding:38px 34px;border:1px solid #b9cad933;background:linear-gradient(150deg,#1a2530,#0d1318 75%)}
+.shop-feature-copy .eyebrow{margin-bottom:16px}
+.shop-feature-copy h3{font-size:clamp(1.8rem,2.4vw,2.3rem);line-height:1.12;margin:0 0 14px}
+.shop-feature-copy p{margin:0 0 26px;color:#b3c0cb;line-height:1.7}
+.shop-feature-copy .button{align-self:flex-start}
+.shop-item{display:flex;flex-direction:column;background:var(--h-panel);border:1px solid #ffffff1c;transition:border-color .25s,transform .25s}
+.shop-item:hover{border-color:#b9cad966;transform:translateY(-3px)}
+.shop-item img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;object-position:center 45%;background:#675a4e}
+.shop-item-body{display:grid;gap:6px;padding:18px 20px 22px}
+.shop-item-cat{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:#93a5b4}
+.shop-item strong{font-family:var(--display);font-weight:500;font-size:1.3rem;line-height:1.2;color:var(--h-title)}
+.shop-item-price{font-weight:800;color:#fff;white-space:nowrap}
+.shop-item-stock{font-size:.8125rem;color:#9aabb9}
+.shop-item-stock.is-stock{color:#a8d0b0}
+
+/* фото цеху */
+.factory-mosaic{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:clamp(150px,15vw,230px);grid-auto-flow:dense;gap:10px}
+.ph{position:relative;display:block;overflow:hidden;background:#11171d}
+.ph--big{grid-column:span 2;grid-row:span 2}
+.ph img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.ph:hover img{transform:scale(1.04)}
+.ph-cap{position:absolute;inset:auto 0 0;display:flex;gap:10px;align-items:baseline;padding:36px 16px 14px;background:linear-gradient(0deg,#05080be6,transparent);font-size:.8125rem;font-weight:600;color:#eef3f6}
+.ph-cap b{font-family:var(--display);font-weight:400;color:#9fb3c4}
+.factory-more{margin:26px 0 0}
+
+/* парк обладнання */
+.park-list{border-top:1px solid #ffffff1c}
+.park-row{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:baseline;padding:22px 0;border-bottom:1px solid #ffffff1c}
+.park-row h3{font-size:1.35rem;margin:0}
+.park-row h3 small{display:inline-block;margin-left:10px;padding:2px 8px;border:1px solid #9fb3c455;font-family:var(--font);font-size:.75rem;letter-spacing:.06em;color:#9fb3c4;vertical-align:middle}
+.park-param{margin:0;color:#eef3f6;font-weight:700}
+.park-use{margin:0;color:#97a7b5;font-size:.9375rem}
+
+/* спецтехніка відкрита одразу */
+.home-page .equipment-details[open]>summary{margin-bottom:6px}
+
+/* етапи */
+.steps--six{row-gap:44px}
+
+/* заклик до розрахунку */
+.lead-band{background:linear-gradient(120deg,#1a2631 0%,#0c1217 62%);border-block:1px solid #b9cad926}
+.lead-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:30px 64px;align-items:center;padding-block:76px}
+.lead-band h2{margin:0}
+.lead-points{display:grid;gap:14px;margin:0;padding:0;list-style:none}
+.lead-points li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:baseline;padding-bottom:14px;border-bottom:1px solid #ffffff17;color:#c3ced8}
+.lead-points b{font-family:var(--display);font-weight:500;font-size:1.5rem;color:#fff;white-space:nowrap}
+.lead-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px}
+
+/* підвал */
+.home-footer-top{grid-template-columns:1.25fr 1fr .9fr .8fr}
+.footer-note{margin:14px 0 0;font-size:.8125rem;color:#8ea4b6}
+.footer-nav a{display:block;padding:5px 0;font-size:.875rem;color:#bfccd7}
+.footer-nav a:hover{color:#fff}
+
+@media(max-width:1100px){
+ .about-grid{gap:48px}
+ .tech-grid,.why-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .shop-feature{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .shop-feature-copy{grid-column:1/-1}
+ .home-footer-top{grid-template-columns:1fr 1fr}
+ .home-footer-top>div:last-child,.home-footer-top>nav{grid-column:auto}
+}
+@media(max-width:900px){
+ .home-hero .hero-grid{padding:72px 0 108px}
+ .hero-facts{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:24px;max-width:560px}
+ .hero-facts>div:nth-child(3){padding-left:0;border-left:0}
+ .about-grid{grid-template-columns:1fr}
+ .clients-grid{grid-template-columns:1fr}
+ .products-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .park-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 24px}
+ .park-row h3{grid-column:1/-1}
+ .lead-grid{grid-template-columns:1fr;padding-block:60px}
+ .tech-cta{flex-direction:column;align-items:flex-start}
+}
+@media(max-width:700px){
+ .compare{border:0}
+ .compare-head{display:none}
+ .compare-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid #ffffff1c;margin-bottom:10px}
+ .compare-row>span{border-bottom:0;padding:12px 16px}
+ .compare-row .c-label{grid-column:1/-1;padding-bottom:4px}
+ .c-them:before,.c-us:after{display:block;margin-bottom:4px;font-size:.6875rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#7f91a0}
+ .c-them:before{content:"Кілька підрядників"}
+ .c-us{padding-left:16px!important}
+ .c-us:before{display:none}
+ .compare-row .c-us{display:flex;flex-direction:column-reverse;justify-content:flex-end}
+ .c-us:after{content:"IRON ONE";color:#b6c7d6}
+}
+@media(max-width:650px){
+ .home-hero .hero-grid{padding:52px 0 104px}
+ .home-hero h1.entrance-title{font-size:clamp(2.3rem,11vw,4rem);letter-spacing:-.01em}
+ .hero-facts{margin-top:40px}
+ .hero-facts>div{padding:18px 12px 0 0}
+ .hero-facts>div+div{padding-left:14px}
+ .hero-facts>div:nth-child(3){padding-left:0}
+ .hero-facts dt{font-size:1.75rem}
+ .hero-facts dd{font-size:.75rem}
+}
+@media(max-width:600px){
+ .ticker-list li{padding:15px 0;font-size:.9rem}
+ .ticker-list li:after{margin:0 20px}
+ .about-stats>div{min-height:0;padding:22px 18px}
+ .about-stats dt{font-size:3rem}
+ .about-stats dd{font-size:.8125rem}
+ .why-grid,.tech-grid,.products-grid{grid-template-columns:1fr}
+ .why-grid article{padding:24px 22px}
+ .why-ico{width:40px;height:40px;margin-bottom:18px}
+ .client-card{padding:28px 22px}
+ .client-card .button,.shop-feature-copy .button{align-self:stretch}
+ .tech-card{padding:24px 20px}
+ .tech-card dt{font-size:.8125rem}
+ .tech-card dd{font-size:.875rem}
+ .shop-feature{grid-template-columns:1fr 1fr;gap:10px}
+ .shop-feature-copy{padding:28px 22px}
+ .shop-item-body{padding:14px 14px 16px}
+ .shop-item strong{font-size:1.05rem}
+ .shop-item-stock{font-size:.75rem}
+ .factory-mosaic{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:140px;gap:8px}
+ .ph--big{grid-row:span 1;grid-column:span 2}
+ .ph-cap{padding:28px 10px 10px;font-size:.75rem}
+ .park-row{grid-template-columns:1fr;padding:18px 0}
+ .park-row h3{font-size:1.2rem}
+ .lead-points li{grid-template-columns:74px minmax(0,1fr)}
+ .lead-points b{font-size:1.25rem}
+ .lead-actions .button{flex:1 1 100%}
+ .tech-cta{padding:22px 20px}
+ .tech-cta .button{width:100%}
+ .home-footer-top{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+ .ticker-track{animation:none}
+ .why-grid article,.shop-item,.ph img{transition:none}
+ .why-grid article:hover,.shop-item:hover{transform:none}
+ .ph:hover img{transform:none}
+}
