@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "updated": "2026-12-05",
   "currency": "UAH",
   "vatIncluded": true,
@@ -506,6 +506,10 @@
             [
               "moi-peremohy-dims",
               "ширина 450 мм"
+            ],
+            [
+              "moi-peremohy-detail",
+              "крупний план: сталь 2 мм і краї лазерного різу"
             ]
           ],
           "vyshche-za-vchora": [
@@ -516,6 +520,10 @@
             [
               "vyshche-za-vchora-dims",
               "ширина 450 мм"
+            ],
+            [
+              "vyshche-za-vchora-detail",
+              "крупний план: сталь 2 мм і краї лазерного різу"
             ]
           ],
           "bizhu-do-mety": [
@@ -526,6 +534,10 @@
             [
               "bizhu-do-mety-dims",
               "ширина 450 мм"
+            ],
+            [
+              "bizhu-do-mety-detail",
+              "крупний план: сталь 2 мм і краї лазерного різу"
             ]
           ],
           "mii-temp": [
@@ -536,6 +548,10 @@
             [
               "mii-temp-dims",
               "ширина 450 мм"
+            ],
+            [
+              "mii-temp-detail",
+              "крупний план: сталь 2 мм і краї лазерного різу"
             ]
           ],
           "do-finishu": [
@@ -546,6 +562,10 @@
             [
               "do-finishu-dims",
               "ширина 450 мм"
+            ],
+            [
+              "do-finishu-detail",
+              "крупний план: сталь 2 мм і краї лазерного різу"
             ]
           ],
           "krok-za-krokom": [
@@ -556,6 +576,10 @@
             [
               "krok-za-krokom-dims",
               "ширина 450 мм"
+            ],
+            [
+              "krok-za-krokom-detail",
+              "крупний план: сталь 2 мм і краї лазерного різу"
             ]
           ],
           "krok-do-vershyny": [
@@ -566,6 +590,10 @@
             [
               "krok-do-vershyny-dims",
               "ширина 450 мм"
+            ],
+            [
+              "krok-do-vershyny-detail",
+              "крупний план: сталь 2 мм і краї лазерного різу"
             ]
           ],
           "zdobuto-pratseiu": [
@@ -576,6 +604,10 @@
             [
               "zdobuto-pratseiu-dims",
               "ширина 450 мм"
+            ],
+            [
+              "zdobuto-pratseiu-detail",
+              "крупний план: сталь 2 мм і краї лазерного різу"
             ]
           ],
           "syla-v-meni": [
@@ -586,6 +618,10 @@
             [
               "syla-v-meni-dims",
               "ширина 450 мм"
+            ],
+            [
+              "syla-v-meni-detail",
+              "крупний план: сталь 2 мм і краї лазерного різу"
             ]
           ],
           "moi-peremohy-laur": [
@@ -596,6 +632,10 @@
             [
               "moi-peremohy-laur-dims",
               "ширина 450 мм"
+            ],
+            [
+              "moi-peremohy-laur-detail",
+              "крупний план: сталь 2 мм і краї лазерного різу"
             ]
           ]
         }

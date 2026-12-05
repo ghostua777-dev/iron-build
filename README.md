@@ -83,14 +83,17 @@ python3 export.py out            # виньетка, зерно, WebP → _build
 
 ## Фото медальниц
 
-Медальницы сняты не в 3D: это фото владельца (чёрные изделия на белом фоне, `render/medal_src/`). Скрипт перекрашивает их в RAL 7026, ставит на стену студии с мягкой тенью и делает второй кадр с размером ширины 450 мм:
+Медальницы — 3D-рендер в Blender Cycles: стальная пластина 2 мм в RAL 7026 на стене, свет из окна. Силуэт каждого рисунка взят с фото владельца (`render/medal_src/`, чёрное изделие на белом), ширина — 450 мм.
 
 ```bash
 cd render
-python3 medal_compose.py medal_src ../_build/managed/shop/img      # medal-hanger-ral7026-<рисунок>[-dims](.webp, -sm.webp)
+python3 medal_trace.py medal_src medal_shapes.json          # силуэты → контуры в мм
+../.bpyenv/bin/python medal_render.py '{"shapes":"medal_shapes.json","out":"out_medal","samples":24,"jobs":[{"design":"moi-peremohy","view":"hero","name":"medal-hanger-ral7026-moi-peremohy"}]}'
+python3 export.py out_medal                                  # виньетка, зерно, WebP → _build/managed/shop/img
 ```
 
-Новый рисунок: положите фото в `medal_src/<slug>.jpg`, запустите скрипт и добавьте вариант в `products.json` (`support` = slug, в `media.views` — два кадра).
+- Кадры на рисунок: `hero` → `medal-hanger-ral7026-<рисунок>`, `front` (с размером 450 мм) → `…-dims`, `detail` (крупный план) → `…-detail`. Один кадр — около 1,5–2 минут.
+- Новый рисунок: фото в `medal_src/<slug>.jpg`, трассировка, рендер трёх кадров и вариант в `products.json` (`support` = slug, в `media.views` — три кадра).
 
 ## Фотореалистичный рендер (Blender Cycles)
 
