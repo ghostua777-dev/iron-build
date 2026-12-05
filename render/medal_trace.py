@@ -226,21 +226,29 @@ def trace(path):
     x0, x1, y0, y1 = allx.min(), allx.max(), ally.min(), ally.max()
     s = WIDTH_MM / (x1 - x0); cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     polys = [[[round((x - cx) * s, 3), round((cy - y) * s, 3)] for x, y in p] for p in polys_px if len(p) >= 3]
-    screws = [{'x': round((c[0] - cx) * s, 2), 'y': round((cy - c[1]) * s, 2), 'r': round(r * s, 2)} for c, r in circles_px]
-    screws = [c for c in screws if abs(c['x']) > 170 and c['r'] < 5]
-    h_mm = (y1 - y0) * s
+    res = annotate(polys, [((c[0] - cx) * s, (cy - c[1]) * s, r * s) for c, r in circles_px])
+    res['rot_deg'] = round(math.degrees(rot), 3)
+    return res
+
+
+def annotate(polys, circles):
+    """Контури в мм (центр габариту в 0, Y угору) → запис для medal_render.py: габарит, фокус крупного плану,
+    верхні краї планок для стрічок (bars) і отвори під шурупи (screws). circles — [(x, y, r)] у тих самих мм."""
+    allx = [x for p in polys for x, _ in p]; ally = [y for p in polys for _, y in p]
+    width, h_mm = max(allx) - min(allx), max(ally) - min(ally)
+    screws = [{'x': round(x, 2), 'y': round(y, 2), 'r': round(r, 2)} for x, y, r in circles if abs(x) > 170 and r < 5]
     # маска (парно-непарне заповнення): фокус крупного плану й перевірка планок
     k = 4.0
-    Wm, Hm = int(WIDTH_MM * k) + 9, int(h_mm * k) + 9
+    Wm, Hm = int(width * k) + 9, int(h_mm * k) + 9
     mask = np.zeros((Hm, Wm), np.uint8)
     for p in polys:
-        q = np.array([[(x + WIDTH_MM / 2) * k + 4, (h_mm / 2 - y) * k + 4] for x, y in p], np.float32)
+        q = np.array([[(x + width / 2) * k + 4, (h_mm / 2 - y) * k + 4] for x, y in p], np.float32)
         tmp = np.zeros_like(mask); cv2.fillPoly(tmp, [np.round(q * 16).astype(np.int32)], 1, cv2.LINE_8, 4); mask ^= tmp
     def inside(x, y):
-        c, r = int(round((x + WIDTH_MM / 2) * k + 4)), int(round((h_mm / 2 - y) * k + 4))
+        c, r = int(round((x + width / 2) * k + 4)), int(round((h_mm / 2 - y) * k + 4))
         return 0 <= r < Hm and 0 <= c < Wm and mask[r, c] > 0
     ty, tx = np.where(mask[: Hm // 2] > 0)
-    focus = [round(tx.mean() / k - WIDTH_MM / 2, 1), round(h_mm / 2 - ty.mean() / k, 1)]
+    focus = [round(tx.mean() / k - width / 2, 1), round(h_mm / 2 - ty.mean() / k, 1)]
     # місця підвісу стрічок: верхні краї горизонтальних планок нижче отворів під шурупи
     y_lim = (min(c['y'] for c in screws) - 4) if screws else 0.0
     bars = []
@@ -252,10 +260,8 @@ def trace(path):
             if inside(xm, ya - 1.5) and not inside(xm, ya + 1.5):
                 bars.append({'x0': round(min(xa, xb), 1), 'x1': round(max(xa, xb), 1), 'y': round(ya, 2)})
     bars.sort(key=lambda d: (-d['y'], d['x0']))
-    return {'width': WIDTH_MM, 'height': round(h_mm, 1), 'polys': polys, 'focus': focus,
-            'bars': bars, 'screws': screws, 'rot_deg': round(math.degrees(rot), 3),
-            'points': sum(len(p) for p in polys)}
-
+    return {'width': round(width, 3), 'height': round(h_mm, 1), 'polys': polys, 'focus': focus,
+            'bars': bars, 'screws': screws, 'points': sum(len(p) for p in polys)}
 
 if __name__ == '__main__':
     src, out = sys.argv[1], sys.argv[2]; only = set(sys.argv[3:])
