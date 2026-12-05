@@ -9,3 +9,7 @@
 @media(max-width:600px){.shop-pill{padding:7px 9px;min-height:38px;font-size:.6875rem}.shop-pill-full{display:none}}
 @media(max-width:420px){.header-inner{gap:12px}.shop-pill{gap:0;width:38px;padding:0}.shop-pill-text{display:none}}
 @media(min-width:901px) and (max-width:1000px){.header-inner{gap:12px}.header nav{gap:9px}.header nav a.nav-shop:before{display:none}}
+/* CITADEL · розділ підземних комплексів (ironbuild.org/citadel, проксі на проєкт citadel-iron) */
+.header nav a.nav-citadel{font-weight:700;letter-spacing:.08em;white-space:nowrap}
+@media(min-width:901px) and (max-width:1180px){.header nav{gap:14px}.header-inner{gap:18px}.header-phone{padding-left:14px}}
+@media(min-width:901px) and (max-width:1060px){.header-inner{gap:12px}.header nav{gap:9px;font-size:.78rem}.header nav a.nav-citadel{letter-spacing:.03em}.header-phone{font-size:.78rem;padding-left:10px}.brand{font-size:1.5rem}}

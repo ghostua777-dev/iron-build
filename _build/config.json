@@ -1,7 +1,7 @@
 {
   "origin": "https://ironbuild.org",
   "navLink": true,
-  "navCssVersion": 1,
+  "navCssVersion": 2,
   "textPatches": [
     {
       "file": "/production.html",

@@ -23,6 +23,9 @@ const ASSET_RE = /\.(?:js|mjs|css|webp|png|jpe?g|gif|svg|ico|avif|json|dxf|woff2
 const JS_REF_RE = /(["'`])((?:\.{0,2}\/)?[A-Za-z0-9_\-./%]+?\.(?:webp|png|jpe?g|gif|svg|ico|avif|json|dxf|woff2?|ttf|otf|css|js|txt|xml|pdf|mp4|webm))(?:\?[^"'`\s]*)?\1/g;
 
 const isManaged = p => p === '/shop' || p === '/shop.html' || p.startsWith('/shop/');
+// розділи, які віддає інший проєкт Netlify через проксі (netlify.toml): не зеркалимо, щоб файли не перекрили проксі
+const PROXIED = ['/citadel'];
+const isProxied = p => PROXIED.some(x => p === x || p.startsWith(x + '/'));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const log = (...a) => console.log('[ironone-build]', ...a);
 const fail = msg => { console.error('[ironone-build] FAILED:', msg); process.exit(1); };
@@ -61,7 +64,7 @@ function toSitePath(ref, basePath) {
 }
 
 function enqueue(p, kind, required, from) {
-  if (!p || isManaged(p)) return;
+  if (!p || isManaged(p) || isProxied(p)) return;
   if (kind === 'asset' && !ASSET_RE.test(p)) kind = 'page';
   const key = kind + ':' + p;
   if (seen.has(key)) return;
@@ -167,6 +170,7 @@ async function crawl() {
 
 const NAV_LINK = '<a class="nav-shop" href="/shop">Iron Shop</a>';
 const PILL = '<a class="shop-pill" href="/shop" aria-label="Iron Shop — магазин виробів"><svg class="shop-pill-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.8 5.2h10.4l-.9 8.8H3.7z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.6 5.2V4.3a2.4 2.4 0 0 1 4.8 0v.9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span class="shop-pill-text"><span class="shop-pill-full">Iron&nbsp;</span>Shop</span></a>';
+const CITADEL_LINK = '<a class="nav-citadel" href="/citadel/">CITADEL</a>';
 const NAV_CSS = '<link rel="stylesheet" href="/shop/nav.css?v=' + CFG.navCssVersion + '">';
 
 function patchPage(html, file) {
@@ -184,6 +188,11 @@ function patchPage(html, file) {
     const prod = /(<a\b[^>]*href=["'][^"']*production["'][^>]*>[\s\S]*?<\/a>)/i;
     const inner = prod.test(nav[2]) ? nav[2].replace(prod, '$1' + NAV_LINK) : nav[2] + NAV_LINK;
     h = h.replace(nav[0], nav[1] + inner + nav[3]); done.push('nav link');
+  }
+  const nav2 = h.match(/(<nav\b[^>]*>)([\s\S]*?)(<\/nav>)/i);
+  if (!/href=["']\/citadel\/?["']/.test(nav2[2])) {
+    const inner2 = nav2[2].includes(NAV_LINK) ? nav2[2].replace(NAV_LINK, NAV_LINK + CITADEL_LINK) : nav2[2] + CITADEL_LINK;
+    h = h.replace(nav2[0], nav2[1] + inner2 + nav2[3]); done.push('citadel link');
   }
   if (!h.includes('class="shop-pill"')) {
     const phone = /<a\b[^>]*class=["']header-phone["'][^>]*>/i;

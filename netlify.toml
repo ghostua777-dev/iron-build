@@ -7,3 +7,12 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+# CITADEL — розділ ironbuild.org/citadel. Сайт і адмінка живуть в окремому проєкті Netlify
+# citadel-iron (репо ghostua777-dev/citadel-site); тут лише проксі. Збірка цей розділ не зеркалить (_build/build.mjs, PROXIED).
+# Щоб розділ бачили відвідувачі, з production проєкту citadel-iron має бути знято вхід через SSO.
+[[redirects]]
+  from = "/citadel/*"
+  to = "https://citadel-iron.netlify.app/citadel/:splat"
+  status = 200
+  force = true
