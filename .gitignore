@@ -6,3 +6,5 @@ render/test/
 __pycache__/
 *.pyc
 .DS_Store
+render/glb/
+.bpyenv/

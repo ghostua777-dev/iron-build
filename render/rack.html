@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 
 /* ================= параметри кадру ================= */
 const P = new URLSearchParams(location.search);
@@ -100,7 +101,7 @@ const COLORS = {
   black:   { paint: '#111214', rough: 0.42, clear: 0.35, logo: '#f1f3f4' },
   ral7026: { paint: '#374345', rough: 0.45, clear: 0.25, logo: '#f1f3f4' },
 };
-function mats(color) {
+let mats = function (color) {
   const C = COLORS[color];
   const paint = new THREE.MeshPhysicalMaterial({ color: C.paint, roughness: C.rough, metalness: 0, clearcoat: C.clear, clearcoatRoughness: 0.45, envMap: ENV, envMapIntensity: 0.45 });
   return {
@@ -114,6 +115,8 @@ function mats(color) {
     hub: new THREE.MeshStandardMaterial({ color: 0xd9dbdc, roughness: 0.45, envMap: ENV, envMapIntensity: 0.5 }),
   };
 }
+const _mats = mats;
+mats = color => { const r = _mats(color); for (const [k, m] of Object.entries(r)) if (m && m.isMaterial) m.name = k; return r; };
 const shade = m => { m.castShadow = true; m.receiveShadow = true; return m; };
 function rbox(w, h, d, r, mat, x, y, z) { const m = shade(new THREE.Mesh(new RoundedBoxGeometry(w * MM, h * MM, d * MM, 3, r * MM), mat)); m.position.set(x * MM, y * MM, z * MM); return m; }
 function box(w, h, d, mat, x, y, z) { const m = shade(new THREE.Mesh(new THREE.BoxGeometry(w * MM, h * MM, d * MM), mat)); m.position.set(x * MM, y * MM, z * MM); return m; }
@@ -232,7 +235,7 @@ function buildRack(color, support) {
   }
   // логотип на зовнішній грані лівої стійки (читається згори вниз)
   const lg = new THREE.Mesh(new THREE.PlaneGeometry(168 * MM, 27 * MM), new THREE.MeshBasicMaterial({ map: logoTexture(), color: 0x060606, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-  lg.rotation.set(0, -Math.PI / 2, -Math.PI / 2); lg.position.set(-260.25 * MM, (TOP - 235) * MM, -241.5 * MM); g.add(lg);
+  lg.material.name = 'logo'; lg.rotation.set(0, -Math.PI / 2, -Math.PI / 2); lg.position.set(-260.25 * MM, (TOP - 235) * MM, -241.5 * MM); g.add(lg);
   // опори
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     if (support === 'wheels') {
@@ -252,7 +255,7 @@ function buildRack(color, support) {
     x.fillRect(256 - 515 * s / 2, 256 - 518 * s / 2, 515 * s, 518 * s);
     const t = new THREE.CanvasTexture(c);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false }));
-    m.rotation.x = -Math.PI / 2; m.position.y = 0.0006; m.renderOrder = 1; g.add(m);
+    m.name = 'contact-shadow'; m.rotation.x = -Math.PI / 2; m.position.y = 0.0006; m.renderOrder = 1; g.add(m);
   }
   g.userData = { H0, TOP };
   return g;
@@ -378,6 +381,22 @@ window.renderView = async ({ color = 'white', support = 'feet', view = 'hero', p
   drawDims();
   await new Promise(r => requestAnimationFrame(() => r()));
   return { ms: Math.round(performance.now() - t0) };
+};
+
+/* ================= експорт у glTF (для фотореалістичного рендеру в Blender) ================= */
+window.VIEWS = VIEWS;
+async function toBase64GLB(root) {
+  const glb = await new GLTFExporter().parseAsync(root, { binary: true });
+  const u8 = new Uint8Array(glb); let bin = '';
+  for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode(...u8.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function stripHelpers(root) { const rm = []; root.traverse(o => { if (o.name === 'contact-shadow') rm.push(o); }); rm.forEach(o => o.parent.remove(o)); return root; }
+window.exportGLB = async ({ what = 'product', color = 'white', support = 'feet' }) => {
+  await document.fonts.load('400 100px Michroma');
+  wall.material.name = 'wall'; floor.material.name = 'floor';
+  const root = what === 'studio' ? (() => { const g = new THREE.Group(); g.add(wall.clone(), floor.clone()); return g; })() : stripHelpers(buildRack(color, support));
+  return toBase64GLB(root);
 };
 window.READY = true;
 </script></body></html>

@@ -11,6 +11,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /* ================= параметри кадру ================= */
 const P = new URLSearchParams(location.search);
@@ -126,13 +128,35 @@ function extrudeShapes(list, mapPt, depth) {
 
 function paintMat(extra = {}) { return new THREE.MeshStandardMaterial({ color: PAINT.color, roughness: PAINT.rough, metalness: 0, envMap: ENV, envMapIntensity: PAINT.env, ...extra }); }
 function cabMats() {
-  return {
+  const r = {
     paint: paintMat(),
-    pocket: new THREE.MeshStandardMaterial({ color: 0x101112, roughness: 0.85, envMap: ENV, envMapIntensity: 0.2, side: THREE.BackSide }),
+    pocket: new THREE.MeshStandardMaterial({ color: 0x101112, roughness: 0.85, envMap: ENV, envMapIntensity: 0.2, side: THREE.DoubleSide }),
     screw: new THREE.MeshStandardMaterial({ color: 0x2f3032, roughness: 0.42, metalness: 0.25, envMap: ENV, envMapIntensity: 0.9 }),
     foot: new THREE.MeshStandardMaterial({ color: 0x151617, roughness: 0.6, envMap: ENV, envMapIntensity: 0.4 }),
     gap: new THREE.MeshStandardMaterial({ color: 0x121212, roughness: 0.9, envMap: ENV, envMapIntensity: 0.15 }),
   };
+  for (const [k, m] of Object.entries(r)) m.name = k;
+  return r;
+}
+// Лицьовий лист стулки з вирізом під ручку-кишеню (справжня геометрія, без масок).
+function doorSheetGeometry(side) {
+  const dir = -side, xi = dir * DW, xo = 0, y0 = DY0, y1 = DY0 + DH;
+  const r = HANDLE.w / 2, s = HANDLE.h / 2 - r, yc = DY0 + DH - HANDLE.fromTop;
+  const sh = new THREE.Shape();
+  sh.moveTo(xo, y0); sh.lineTo(xi, y0); sh.lineTo(xi, yc - s - r);
+  if (dir < 0) { sh.absarc(xi, yc - s, r, -Math.PI / 2, 0, false); sh.lineTo(xi + r, yc + s); sh.absarc(xi, yc + s, r, 0, Math.PI / 2, false); }
+  else { sh.absarc(xi, yc - s, r, -Math.PI / 2, -Math.PI, true); sh.lineTo(xi - r, yc + s); sh.absarc(xi, yc + s, r, Math.PI, Math.PI / 2, true); }
+  sh.lineTo(xi, y1); sh.lineTo(xo, y1); sh.lineTo(xo, y0);
+  const g = new THREE.ShapeGeometry(sh, 24); g.scale(MM, MM, MM); return g;
+}
+// Кишеня: лише стінки і дно (без передньої кришки), щоб у проріз було видно глибину.
+function pocketGeometry(shape, depth) {
+  const ex = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 24 });
+  const side = ex.groups[1], walls = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal', 'uv']) { const a = ex.attributes[name]; walls.setAttribute(name, new THREE.BufferAttribute(a.array.slice(side.start * a.itemSize, (side.start + side.count) * a.itemSize), a.itemSize)); }
+  const back = new THREE.ShapeGeometry(shape, 24);
+  const merged = mergeGeometries([walls.toNonIndexed ? walls : walls, back.toNonIndexed()]);
+  merged.translate(0, 0, -depth); merged.scale(MM, MM, MM); return merged;
 }
 // Маска: біле — метал є, чорне — прорізано лазером. Малюємо в мм.
 function maskTex(wmm, hmm, draw) {
@@ -204,8 +228,7 @@ function buildDoor(side, M, open) {
   const K = masks(), g = new THREE.Group();
   g.position.set(side * (OX - GAP) * MM, 0, (Z_FRONT - 2) * MM);
   const dir = -side, cx = dir * DW / 2, cy = DY0 + DH / 2;
-  const sheet = shade(new THREE.Mesh(new THREE.PlaneGeometry(DW * MM, DH * MM), paintMat({ alphaMap: side < 0 ? K.leftSheet : K.rightSheet, alphaTest: 0.5, map: side < 0 ? K.leftShade : K.rightShade })));
-  sheet.position.set(cx * MM, cy * MM, 0); g.add(sheet);
+  const sheet = shade(new THREE.Mesh(doorSheetGeometry(side), M.paint)); g.add(sheet);
   const left = side < 0 ? 0 : -DW, topY = DY0 + DH;
   const ov = shade(new THREE.Mesh(extrudeShapes(side < 0 ? SHAPES.left : SHAPES.right, ([u, v]) => new THREE.Vector2(left + u, topY - v), 2), M.paint));
   g.add(ov);
@@ -214,8 +237,7 @@ function buildDoor(side, M, open) {
   const back = shade(new THREE.Mesh(new THREE.PlaneGeometry(DW * MM, DH * MM), M.paint)); back.rotation.y = Math.PI; back.position.set(cx * MM, cy * MM, -DDEPTH * MM); g.add(back);
   // кишеня ручки за прорізом
   const r = HANDLE.w / 2, s = HANDLE.h / 2 - r, yc = DY0 + DH - HANDLE.fromTop;
-  const pg = new THREE.ExtrudeGeometry(halfStadiumShape(dir * DW, yc, r, s, -dir), { depth: 18, bevelEnabled: false, curveSegments: 24 });
-  pg.translate(0, 0, -18); pg.scale(MM, MM, MM);
+  const pg = pocketGeometry(halfStadiumShape(dir * DW, yc, r, s, -dir), 18);
   const pocket = new THREE.Mesh(pg, M.pocket); pocket.receiveShadow = true; g.add(pocket);
   // гвинти накладки: кути, середини верху і низу, середина зовнішнього краю
   const i = 14, xs = [dir * i, dir * DW / 2, dir * (DW - i)], top = DY0 + DH - i, bot = DY0 + i;
@@ -258,7 +280,7 @@ function buildCabinet(open) {
     const c = document.createElement('canvas'); c.width = 640; c.height = 492; const x = c.getContext('2d'), s = 640 / 1300;
     x.filter = 'blur(9px)'; x.fillStyle = 'rgba(0,0,0,0.7)'; x.fillRect(320 - 890 * s / 2, 246 - 590 * s / 2, 890 * s, 590 * s);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.984), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false }));
-    m.rotation.x = -Math.PI / 2; m.position.y = 0.0006; m.renderOrder = 1; g.add(m);
+    m.name = 'contact-shadow'; m.rotation.x = -Math.PI / 2; m.position.y = 0.0006; m.renderOrder = 1; g.add(m);
   }
   g.userData = { TOP: CH };
   return g;
@@ -375,5 +397,16 @@ window.renderView = async ({ view = 'hero', passes = 32, exposure = 1.0 }) => {
   await new Promise(r => requestAnimationFrame(() => r()));
   return { ms: Math.round(performance.now() - t0) };
 };
+
+/* ================= експорт у glTF (для фотореалістичного рендеру в Blender) ================= */
+window.VIEWS = VIEWS;
+async function toBase64GLB(root) {
+  const glb = await new GLTFExporter().parseAsync(root, { binary: true });
+  const u8 = new Uint8Array(glb); let bin = '';
+  for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode(...u8.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function stripHelpers(root) { const rm = []; root.traverse(o => { if (o.name === 'contact-shadow') rm.push(o); }); rm.forEach(o => o.parent.remove(o)); return root; }
+window.exportGLB = async ({ open = false }) => toBase64GLB(stripHelpers(buildCabinet(open)));
 window.READY = true;
 </script></body></html>
