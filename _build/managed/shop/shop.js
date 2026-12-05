@@ -4,7 +4,7 @@
 (() => {
 'use strict';
 const ENDPOINT = 'https://ensxnbmrcxgalvjwwzbf.supabase.co/functions/v1/site-lead';
-const DATA_VERSION = '7';
+const DATA_VERSION = '8';
 const CART_KEY = 'ironShopCart:v1', ORDER_KEY = 'ironShopOrderKey', TAB_KEY = 'ironShopTab', CAT_KEY = 'ironShopCat';
 const TABS = ['stock', 'order'];
 const openedAt = Date.now();
@@ -107,12 +107,10 @@ function renderGrid() {
     g.innerHTML = `<p class="shop-empty">${cat === 'all' ? (tab === 'stock' ? 'Зараз готових виробів на складі немає.' : 'Зараз усі вироби є в наявності.') : 'У цій категорії тут поки немає виробів.'} Дивіться вкладку «${other}»${cat === 'all' ? '' : ' або інші категорії'}.</p>`;
     return;
   }
-  if (cat !== 'all' || !cats().length) { g.innerHTML = list.map(({ p, cs }) => cardHtml(p, cs)).join(''); return; }
-  // «Усі категорії»: вироби згруповані за категоріями
-  g.innerHTML = usedCats().map(c => {
-    const items = list.filter(x => catOf(x.p).id === c.id); if (!items.length) return '';
-    return `<section class="cat-group" aria-labelledby="cat-${esc(c.id)}"><h3 class="cat-title" id="cat-${esc(c.id)}">${esc(c.label)} <span>${items.length}</span></h3>${items.map(({ p, cs }) => cardHtml(p, cs)).join('')}</section>`;
-  }).join('');
+  // одна сітка карток; у «Усіх категоріях» — у порядку категорій, назва категорії є на кожній картці
+  const order = cats().map(c => c.id), rank = p => { const i = order.indexOf(catOf(p).id); return i < 0 ? 999 : i; };
+  if (cat === 'all') list.sort((a, b) => rank(a.p) - rank(b.p));
+  g.innerHTML = list.map(({ p, cs }) => cardHtml(p, cs)).join('');
 }
 function cardHtml(p, cs) {
   const pref = p.cards && p.cards[tab];
@@ -138,10 +136,10 @@ function cardHtml(p, cs) {
   const open = `data-open-product="${esc(p.id)}" data-v="${esc(pick.v.id)}" data-c="${esc(cid)}"`;
   return `<article class="product-card" id="card-${esc(p.id)}">
       <button type="button" class="pc-media" ${open} aria-label="Фото й деталі: ${esc(p.name)}">
-        <img src="${esc(img.sm || img.src)}" alt="${esc(img.alt)}" width="${+(p.media && p.media.smW) || 640}" height="${+(p.media && p.media.smH) || 853}" loading="eager">
+        <img src="${esc(img.sm || img.src)}" data-full="${esc(img.src || '')}" alt="${esc(img.alt)}" width="${+(p.media && p.media.smW) || 640}" height="${+(p.media && p.media.smH) || 853}" loading="eager">
         <span class="pc-count">${n} фото ↗</span></button>
       <div class="pc-body">
-        <p class="pc-kicker">${esc(p.model)}</p>
+        <p class="pc-kicker">${cats().length ? `<span class="pc-cat">${esc(catOf(p).label)}</span>` : ''}${esc(p.model)}</p>
         <h3>${esc(p.name)}</h3>
         <p class="pc-tag">${esc(p.tagline)}</p>
         <p class="pc-stock is-${s.id}">${esc(stockText(s))}</p>
@@ -191,6 +189,7 @@ function renderColorChips() {
   }).join('');
 }
 function renderGallery(reset) {
+  zoomOff();
   const v = variant(cur.p, cur.vid), imgs = gallery(cur.p, cur.cid, v.support || 'feet'), track = $('#pd-track');
   let idx = 0;
   if (!reset && cur.view) { const k = imgs.findIndex(im => (im.key || im.src) === cur.view); if (k >= 0) idx = k; }
@@ -273,7 +272,7 @@ function orderText(f) {
   const out = ['IRON SHOP — замовлення з сайту', 'Товари:'];
   L.forEach(({ x, p, v, c, s, sum }, i) => out.push(`${i + 1}. ${p.name} (${v.code ? v.code + ', ' : ''}${lc(v.label)}${c ? ', колір: ' + lc(c.label) : ''}, ${s.id === 'stock' ? 'в наявності' : 'під замовлення' + (s.lead ? ', ' + s.lead : '')}) — ${x.qty} шт. × ${v.price == null ? 'ціна за запитом' : money(v.price)}${sum == null ? '' : ' = ' + money(sum)}`));
   out.push(`Разом: ${money(total)}${DATA.vatIncluded ? ' з ПДВ' : ''}${known ? '' : ' + позиції за запитом'}`);
-  out.push(f.delivery === 'np' ? `Доставка: Нова пошта — ${f.city}, ${f.branch}` : 'Доставка: самовивіз, с. Дубіївка');
+  out.push(f.delivery === 'np' ? `Доставка: Нова пошта — ${f.city}, ${f.branch}` : 'Доставка: самовивіз з виробництва');
   const pay = P[f.pay] || {};
   out.push(`Оплата: ${pay.label || f.pay}${f.pay === 'card' && pay.mode !== 'online' ? ' (надіслати посилання на оплату)' : ''}`);
   if (f.org) out.push(`Покупець — компанія, потрібен рахунок з ПДВ: ${f.org}`);
@@ -375,12 +374,44 @@ document.addEventListener('change', e => {
   if (t.id === 'pd-qty') t.value = Math.min(999, Math.max(1, parseInt(t.value, 10) || 1));
 });
 document.addEventListener('input', e => { if (e.target.id === 'co-phone' || e.target.id === 'co-name') e.target.setCustomValidity(''); });
-$('#pd-track').addEventListener('scroll', () => requestAnimationFrame(syncThumbs), { passive: true });
+$('#pd-track').addEventListener('scroll', () => { zoomOff(); requestAnimationFrame(syncThumbs); }, { passive: true });
+
+/* ---------- збільшення фото ---------- */
+// Миша/тачпад: фото збільшується під курсором (у картці каталогу — зображення у високій якості).
+// Дотик: у вікні виробу торкання вмикає збільшення в цій точці, повторне — вимикає.
+const ZOOM_SEL = '.pc-media, #pd-track figure:not(.is-drawing)';
+let zoomBox = null;
+function zoomOff() { if (!zoomBox) return; const i = zoomBox.querySelector('img'); if (i) { i.style.transform = ''; i.style.transformOrigin = ''; } zoomBox.classList.remove('is-zoom'); zoomBox = null; }
+function zoomAt(box, x, y) {
+  const img = box.querySelector('img'); if (!img) return;
+  if (zoomBox && zoomBox !== box) zoomOff();
+  if (img.dataset.full && !img.dataset.hi) { img.dataset.hi = '1'; const hi = new Image(); hi.onload = () => { img.src = img.dataset.full; }; hi.src = img.dataset.full; }
+  const r = box.getBoundingClientRect();
+  img.style.transformOrigin = `${Math.min(100, Math.max(0, (x - r.left) / r.width * 100))}% ${Math.min(100, Math.max(0, (y - r.top) / r.height * 100))}%`;
+  img.style.transform = `scale(${box.classList.contains('pc-media') ? 2 : 2.3})`;
+  box.classList.add('is-zoom'); zoomBox = box;
+}
+document.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  const box = e.target.closest && e.target.closest(ZOOM_SEL);
+  if (!box) { zoomOff(); return; }
+  zoomAt(box, e.clientX, e.clientY);
+}, { passive: true });
+document.documentElement.addEventListener('pointerleave', zoomOff);
+let tap = null;   // лише короткий дотик без зсуву: свайп між фото не вмикає збільшення
+$('#pd-track').addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') tap = { x: e.clientX, y: e.clientY, t: Date.now() }; });
+$('#pd-track').addEventListener('pointerup', e => {
+  if (e.pointerType === 'mouse' || !tap) return;
+  const ok = Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10 && Date.now() - tap.t < 450; tap = null; if (!ok) return;
+  const box = e.target.closest('#pd-track figure:not(.is-drawing)'); if (!box) return;
+  if (zoomBox === box) zoomOff(); else zoomAt(box, e.clientX, e.clientY);
+});
 $('#pd-track').addEventListener('keydown', e => {
   const tr = e.currentTarget; if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
   e.preventDefault(); tr.scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * tr.clientWidth });
 });
 ['product-dialog', 'cart-dialog'].forEach(id => $('#' + id).addEventListener('close', () => {
+  zoomOff();
   if (location.hash && location.hash !== '#catalog') history.replaceState(null, '', tab === 'order' ? '#order' : location.pathname + location.search);
 }));
 $('#checkout').addEventListener('submit', submitOrder);
