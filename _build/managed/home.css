@@ -239,3 +239,8 @@
 .shop-item-swatches{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8125rem;color:#c3ced8}
 .shop-item-swatches>span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
 .shop-item-swatches i{width:14px;height:14px;border-radius:50%;background:var(--c);border:1px solid #ffffff59;box-shadow:inset 0 1px 1px #0004}
+/* Iron Shop: текст + три вироби */
+.shop-feature{grid-template-columns:minmax(0,1.2fr) repeat(3,minmax(0,.8fr))}
+.shop-item[href*="decor"] img{object-position:center 47%}
+@media(max-width:1100px){.shop-feature{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.shop-feature{grid-template-columns:1fr 1fr}.shop-feature .shop-item:last-child{grid-column:1/-1}.shop-feature .shop-item:last-child img{aspect-ratio:16/10}}

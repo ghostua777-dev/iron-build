@@ -4,7 +4,7 @@
 (() => {
 'use strict';
 const ENDPOINT = 'https://ensxnbmrcxgalvjwwzbf.supabase.co/functions/v1/site-lead';
-const DATA_VERSION = '5';
+const DATA_VERSION = '6';
 const CART_KEY = 'ironShopCart:v1', ORDER_KEY = 'ironShopOrderKey', TAB_KEY = 'ironShopTab', CAT_KEY = 'ironShopCat';
 const TABS = ['stock', 'order'];
 const openedAt = Date.now();
@@ -123,7 +123,10 @@ function cardHtml(p, cs) {
   const prTxt = pr == null ? 'Ціна за запитом' : (same ? '' : 'від ') + money(pr);
   const s = stockOf(p, pick.v.id, cid);
   const total = (p.colors || []).length;
-  const opts = p.variants.filter(v => cs.some(x => x.v.id === v.id)).map(v => ({ v, cols: cs.filter(x => x.v.id === v.id).map(x => x.c).filter(Boolean) }))
+  const avail = p.variants.filter(v => cs.some(x => x.v.id === v.id));
+  // один колір і багато варіантів (медальниця: 10 малюнків) — не перелічуємо кожен, а пишемо колір і кількість
+  const single = total === 1 && avail.length > 2 ? `<li><b>Колір</b><span><i class="dot" style="background:${esc(p.colors[0].hex)}" aria-hidden="true"></i>${esc(lc(p.colors[0].label))}</span></li><li><b>${esc(p.variantTitle || 'Варіанти')}</b><span>${avail.length} на вибір</span></li>` : '';
+  const opts = single || avail.map(v => ({ v, cols: cs.filter(x => x.v.id === v.id).map(x => x.c).filter(Boolean) }))
     .map(({ v, cols }) => {
       const dot = c => `<i class="dot" style="background:${esc(c.hex)}" title="${esc(c.label)}" aria-hidden="true"></i>`;
       const txt = cols.length === total && total > 2 ? cols.map(dot).join('') + 'усі кольори' : cols.map(c => dot(c) + esc(lc(c.label))).join(', ');
