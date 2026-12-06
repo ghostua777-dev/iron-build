@@ -247,3 +247,10 @@ body:has(.shop-dialog[open]){overflow:hidden}
 .pd-optinfo{scroll-margin-top:84px}
 /* приховані радіо/прапорці не виходять за межі вікна товару (на телефоні не було горизонтального зсуву на 4 px) */
 .chip input,.radio input,.opt-check input{left:0;top:0;width:1px;height:1px;margin:0}
+/* ===== Напис під замовника: адресна табличка (06.12.2026) ===== */
+.pd-inputs{display:grid;gap:12px}
+.pd-input label{display:block;margin:0 0 6px;font-size:.8125rem;color:#c9d6e1}
+.pd-input input[aria-invalid=true]{border-color:#e38b7a;box-shadow:0 0 0 1px #e38b7a}
+.pd-inputs-note{margin:10px 0 0;font-size:.75rem;color:#9fafbd;line-height:1.5}
+.pd-inputs-err{margin:8px 0 0;font-size:.8125rem;color:#f0a08f}
+.ci-text{margin:-4px 0 8px;font-size:.75rem;color:#c9d6e1;overflow-wrap:anywhere}
