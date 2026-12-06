@@ -4,7 +4,7 @@
 (() => {
 'use strict';
 const ENDPOINT = 'https://ensxnbmrcxgalvjwwzbf.supabase.co/functions/v1/site-lead';
-const DATA_VERSION = '15';
+const DATA_VERSION = '16';
 const CART_KEY = 'ironShopCart:v1', ORDER_KEY = 'ironShopOrderKey', TAB_KEY = 'ironShopTab', CAT_KEY = 'ironShopCat';
 const TABS = ['stock', 'order'];
 const openedAt = Date.now();
@@ -34,7 +34,9 @@ const variant = (p, id) => p.variants.find(v => v.id === id) || p.variants[0];
 const color = (p, id) => (p.colors || []).find(c => c.id === id) || (p.colors || [])[0] || null;
 const vatNote = () => DATA && DATA.vatIncluded ? 'з ПДВ' : '';
 // Наявність комплектації: у списку inStock — «в наявності», решта — під замовлення зі строком виготовлення.
-function stockOf(p, vid, cid) {
+// Додаткова опція зі своїм строком (os — вибрані опції, напр. шафа-кожух до стійки 007) робить комплект «під замовлення».
+function stockOf(p, vid, cid, os) {
+  const o = (os || []).find(x => x.leadTime); if (o) return { id: 'order', lead: o.leadTime };
   const a = p.availability; if (!a) return { id: 'stock' };
   const yes = (a.inStock || []).some(([v, c]) => v === vid && (c == null || c === cid));
   return yes ? { id: 'stock' } : { id: 'order', lead: a.leadTime || '' };
@@ -52,18 +54,28 @@ function combos(p, t) {
 // Галерея залежить від кольору та опор: однакові ракурси для всіх кольорів.
 // Якщо в кольорі знято не всі ракурси (media.colorViews: колір → список ракурсів), решту показуємо
 // в базовому кольорі (media.baseColor), і підпис фото називає колір, який на ньому видно.
-function gallery(p, cid, support) {
-  const m = p.media; if (!m) return p.images || [];
+// Вибрана опція з фото (option.media, та сама будова) іде першою, далі — фото самого виробу.
+function frames(p, m, cid, support, name, pre) {
   const c = color(p, cid), sup = m.views[support] ? support : 'feet';
   const own = c && m.colorViews && m.colorViews[c.id], base = m.baseColor ? color(p, m.baseColor) : c;
   const path = (cc, view) => m.path.replace('{color}', cc ? cc.id : '').replace('{view}', view);
   return (m.views[sup] || []).map(([view, alt]) => {
     const cc = !own || own.includes(view) ? c : base;
-    return { key: view, src: path(cc, view) + '.webp', sm: path(cc, view) + '-sm.webp', w: m.w, h: m.h,
-      alt: `${p.name}${cc ? ', ' + lc(cc.label) : ''} — ${alt}` };
-  }).concat((m.extra && m.extra[sup]) || []);
+    return { key: pre + view, src: path(cc, view) + '.webp', sm: path(cc, view) + '-sm.webp', w: m.w || 1200, h: m.h || 1600,
+      alt: `${name}${cc ? ', ' + lc(cc.label) : ''} — ${alt}` };
+  });
 }
-const heroOf = (p, cid, support) => gallery(p, cid, support)[0] || {};
+function gallery(p, cid, support, os) {
+  const m = p.media; if (!m) return p.images || [];
+  const sup = m.views[support] ? support : 'feet';
+  const pre = (os || []).filter(o => o.media).flatMap(o => frames(p, o.media, cid, support, o.title || o.label, o.id + ':'));
+  return pre.concat(frames(p, m, cid, support, p.name, ''), (m.extra && m.extra[sup]) || []);
+}
+const heroOf = (p, cid, support, os) => gallery(p, cid, support, os)[0] || {};
+// Опції виробу (products.json → options): ціна додається до ціни комплектації.
+const optsOf = (p, ids) => (ids || []).map(id => (p.options || []).find(o => o.id === id)).filter(Boolean);
+const unitPrice = (v, os) => v.price == null || os.some(o => o.price == null) ? null : v.price + os.reduce((a, o) => a + o.price, 0);
+const optSplit = (p, v, os) => os.length && v.price != null ? `${p.short || 'виріб'} ${money(v.price)} + ${os.map(o => (o.short || lc(o.label)) + ' ' + money(o.price)).join(' + ')}` : '';
 
 /* ---------- каталог ---------- */
 function setTab(t, fromUser) {
@@ -137,6 +149,7 @@ function cardHtml(p, cs) {
       if (!txt) return '';
       return `<li><b>${esc(p.variants.length > 1 ? cap(v.short || v.label) : 'Колір')}</b><span>${txt}</span></li>`;
     }).join('');
+  const extra = (p.options || []).map(o => `<li><b>Опція</b><span>${esc(lc(o.label))}${o.price == null ? '' : ' · +' + esc(money(o.price))}</span></li>`).join('');
   const heights = [...new Set(cs.map(x => x.v.height).filter(Boolean))];
   const facts = [...(p.facts || [])]; if (heights.length) facts.splice(1, 0, 'висота ' + heights.join(' або '));
   const open = `data-open-product="${esc(p.id)}" data-v="${esc(pick.v.id)}" data-c="${esc(cid)}"`;
@@ -150,7 +163,7 @@ function cardHtml(p, cs) {
         <p class="pc-tag">${esc(p.tagline)}</p>
         <p class="pc-stock is-${s.id}">${esc(stockText(s))}</p>
         <ul class="pc-facts">${facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
-        ${opts ? `<ul class="pc-opts" aria-label="Комплектації">${opts}</ul>` : ''}
+        ${opts + extra ? `<ul class="pc-opts" aria-label="Комплектації">${opts + extra}</ul>` : ''}
         <p class="pc-price"><b>${esc(prTxt)}</b>${pr == null ? '' : `<span>${vatNote()}</span>`}</p>
         <div class="pc-actions">
           <button type="button" class="button primary" ${open}>Обрати й замовити</button>
@@ -159,12 +172,12 @@ function cardHtml(p, cs) {
 }
 
 /* ---------- картка виробу ---------- */
-let cur = null;   // {p, vid, cid, view, imgs}
+let cur = null;   // {p, vid, cid, opts, view, imgs}
 function openProduct(id, o = {}, push = true) {
   const p = product(id); if (!p) return;
   const v0 = (o.vid && p.variants.find(v => v.id === o.vid)) || p.variants[0];
   const c0 = (o.cid && (p.colors || []).find(c => c.id === o.cid)) || (p.colors || [])[0] || null;
-  cur = { p, vid: v0.id, cid: c0 ? c0.id : null, view: null, imgs: [] };
+  cur = { p, vid: v0.id, cid: c0 ? c0.id : null, opts: [], view: null, imgs: [] };
   $('#pd-model').textContent = p.model;
   $('#pd-title').textContent = p.name;
   $('#pd-variants-title').textContent = p.variantTitle || 'Варіант';
@@ -178,6 +191,13 @@ function openProduct(id, o = {}, push = true) {
   $('#pd-kit-title').hidden = $('#pd-kit').hidden = !(p.kit || []).length;
   $('#pd-not').textContent = p.notIncluded ? 'Не входить у комплект: ' + p.notIncluded : '';
   $('#pd-safety').textContent = p.safety || '';
+  renderOptions();
+  $('#pd-optinfo').innerHTML = (p.options || []).map(x => `<section class="pd-optinfo" id="opt-${esc(x.id)}" tabindex="-1">
+      <h3>${esc(x.title || x.label)}${x.price == null ? '' : ` <span>+${esc(money(x.price))} ${esc(vatNote())}</span>`}</h3>
+      <div class="pd-desc">${(x.description || []).map(t => `<p>${esc(t)}</p>`).join('')}</div>
+      ${(x.specs || []).length ? `<dl class="pd-specs">${x.specs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
+      ${(x.kit || []).length ? `<h4>${esc(x.kitTitle || 'Комплектація')}</h4><ul class="pd-kit">${x.kit.map(k => `<li>${esc(k)}</li>`).join('')}</ul>` : ''}
+      ${x.notIncluded ? `<p class="pd-note">Не входить: ${esc(x.notIncluded)}</p>` : ''}${x.safety ? `<p class="pd-note">${esc(x.safety)}</p>` : ''}</section>`).join('');
   $('#pd-qty').value = 1;
   $('#pd-added').hidden = true;
   const d = $('#product-dialog');
@@ -187,16 +207,33 @@ function openProduct(id, o = {}, push = true) {
   updateProductPrice();
   if (push) history.replaceState(null, '', '#' + p.id);
 }
+function renderOptions() {
+  const p = cur.p, os = p.options || [];
+  $('#pd-options-box').hidden = !os.length;
+  $('#pd-options').innerHTML = os.map(o => {
+    const v = variant(p, cur.vid), hero = o.media ? frames(p, o.media, cur.cid, v.support || 'feet', o.title || o.label, '')[0] : null;
+    return `<label class="opt-check"><input type="checkbox" name="pd-opt" value="${esc(o.id)}"${cur.opts.includes(o.id) ? ' checked' : ''}>${hero ? `<img src="${esc(hero.sm)}" alt="" width="48" height="64">` : ''}<span class="oc-text"><b>${esc(o.label)}${o.price == null ? '' : ` <span class="oc-price">+${esc(money(o.price))}</span>`}</b>${o.hint ? `<small>${esc(o.hint)}</small>` : ''}${o.leadTime ? `<small class="chip-stock is-order">під замовлення · ${esc(o.leadTime)}</small>` : ''}</span></label>`;
+  }).join('');
+  $('#pd-opt-more').hidden = !os.some(o => (o.description || []).length || (o.specs || []).length);
+}
+function syncOptionThumbs() {   // мініатюра опції — у вибраному кольорі (без перемальовування прапорців)
+  const p = cur.p, v = variant(p, cur.vid);
+  document.querySelectorAll('#pd-options .opt-check').forEach(l => {
+    const o = (p.options || []).find(x => x.id === l.querySelector('input').value), img = l.querySelector('img');
+    const f = o && o.media && img && frames(p, o.media, cur.cid, v.support || 'feet', '', '')[0];
+    if (f) img.src = f.sm;
+  });
+}
 function renderColorChips() {
-  const p = cur.p;
+  const p = cur.p, os = optsOf(p, cur.opts);
   $('#pd-colors').innerHTML = (p.colors || []).map(c => {
-    const s = stockOf(p, cur.vid, c.id);
+    const s = stockOf(p, cur.vid, c.id, os);
     return `<label class="chip"><input type="radio" name="pd-color" value="${esc(c.id)}"${c.id === cur.cid ? ' checked' : ''}><span class="dot" style="background:${esc(c.hex)}"></span><span class="chip-text">${esc(c.label)}<small class="chip-stock is-${s.id}">${s.id === 'stock' ? 'в наявності' : 'під замовлення'}</small></span></label>`;
   }).join('');
 }
 function renderGallery(reset) {
   zoomOff();
-  const v = variant(cur.p, cur.vid), imgs = gallery(cur.p, cur.cid, v.support || 'feet'), track = $('#pd-track');
+  const v = variant(cur.p, cur.vid), imgs = gallery(cur.p, cur.cid, v.support || 'feet', optsOf(cur.p, cur.opts)), track = $('#pd-track');
   let idx = 0;
   if (!reset && cur.view) { const k = imgs.findIndex(im => (im.key || im.src) === cur.view); if (k >= 0) idx = k; }
   track.innerHTML = imgs.map((im, i) => `<figure${im.drawing ? ' class="is-drawing"' : ''}><img src="${esc(im.src)}" alt="${esc(im.alt)}" width="${+im.w || 1200}" height="${+im.h || 1600}" loading="${Math.abs(i - idx) <= 1 ? 'eager' : 'lazy'}" decoding="async"></figure>`).join('');
@@ -206,9 +243,11 @@ function renderGallery(reset) {
 }
 function updateProductPrice() {
   if (!cur) return;
-  const v = variant(cur.p, cur.vid), s = stockOf(cur.p, cur.vid, cur.cid), st = $('#pd-stock');
-  $('#pd-price').textContent = v.price == null ? 'Ціна за запитом' : money(v.price);
-  $('#pd-vat').textContent = v.price == null ? '' : vatNote();
+  const os = optsOf(cur.p, cur.opts), v = variant(cur.p, cur.vid), s = stockOf(cur.p, cur.vid, cur.cid, os), st = $('#pd-stock');
+  const price = unitPrice(v, os), split = optSplit(cur.p, v, os);
+  $('#pd-price').textContent = price == null ? 'Ціна за запитом' : money(price);
+  $('#pd-vat').textContent = price == null ? '' : vatNote();
+  $('#pd-split').textContent = split ? cap(split) : ''; $('#pd-split').hidden = !split;
   st.textContent = stockText(s, true); st.className = 'pd-stock is-' + s.id; st.hidden = false;
 }
 function syncThumbs() {
@@ -219,17 +258,19 @@ function syncThumbs() {
 }
 
 /* ---------- кошик ---------- */
-function addToCart(pid, vid, cid, qty) {
-  const key = [pid, vid, cid].join('|');
-  const ex = cart.find(x => [x.pid, x.vid, x.cid].join('|') === key);
-  if (ex) ex.qty = Math.min(999, ex.qty + qty); else cart.push({ pid, vid, cid, qty });
+// Рядок кошика: виріб + комплектація + колір + вибрані опції (opts — лише якщо є).
+function addToCart(pid, vid, cid, qty, opts) {
+  opts = [...(opts || [])].sort();
+  const k = x => [x.pid, x.vid, x.cid, (x.opts || []).join('+')].join('|'), key = k({ pid, vid, cid, opts });
+  const ex = cart.find(x => k(x) === key);
+  if (ex) ex.qty = Math.min(999, ex.qty + qty); else cart.push(opts.length ? { pid, vid, cid, opts, qty } : { pid, vid, cid, qty });
   saveCart();
 }
 function lines() {
   return cart.map(x => {
     const p = product(x.pid); if (!p) return null;
-    const v = variant(p, x.vid), c = color(p, x.cid);
-    return { x, p, v, c, s: stockOf(p, v.id, c && c.id), sum: v.price == null ? null : v.price * x.qty };
+    const v = variant(p, x.vid), c = color(p, x.cid), os = optsOf(p, x.opts), unit = unitPrice(v, os);
+    return { x, p, v, c, os, s: stockOf(p, v.id, c && c.id, os), unit, sum: unit == null ? null : unit * x.qty };
   }).filter(Boolean);
 }
 function renderCount() {
@@ -243,10 +284,10 @@ function renderCart() {
     box.innerHTML = '<p class="cart-empty">Кошик порожній. <a class="link-btn" href="#catalog" data-close>Перейти до виробів</a></p>';
     $('#cart-total').hidden = true; $('#checkout').hidden = true; return;
   }
-  box.innerHTML = L.map(({ x, p, v, c, s, sum }, i) => `<div class="cart-item">
-      <img src="${esc(heroOf(p, c && c.id, v.support).sm || '')}" alt="">
+  box.innerHTML = L.map(({ x, p, v, c, os, s, unit, sum }, i) => `<div class="cart-item">
+      <img src="${esc(heroOf(p, c && c.id, v.support, os).sm || '')}" alt="">
       <div><p class="ci-name">${esc(p.name)}</p>
-      <p class="ci-opt">${esc(v.label)}${c ? ' · ' + esc(lc(c.label)) : ''} · ${v.price == null ? 'ціна за запитом' : money(v.price)}</p>
+      <p class="ci-opt">${esc(v.label)}${c ? ' · ' + esc(lc(c.label)) : ''}${os.map(o => ' · + ' + esc(lc(o.label))).join('')} · ${unit == null ? 'ціна за запитом' : money(unit)}</p>
       <p class="ci-stock is-${s.id}">${esc(stockText(s))}</p>
       <div class="ci-row"><div class="qty small"><button type="button" data-cq="${i}" data-d="-1" aria-label="Менше">−</button><input type="number" min="1" max="999" value="${x.qty}" data-cqi="${i}" aria-label="Кількість, шт."><button type="button" data-cq="${i}" data-d="1" aria-label="Більше">+</button></div>
       <span class="ci-sum">${sum == null ? '—' : money(sum)}</span></div>
@@ -276,7 +317,10 @@ function orderText(f) {
   const L = lines(), P = DATA.payments || {};
   const known = L.every(l => l.sum != null), total = L.reduce((a, l) => a + (l.sum || 0), 0);
   const out = ['IRON SHOP — замовлення з сайту', 'Товари:'];
-  L.forEach(({ x, p, v, c, s, sum }, i) => out.push(`${i + 1}. ${p.name} (${v.code ? v.code + ', ' : ''}${lc(v.label)}${c ? ', колір: ' + lc(c.label) : ''}, ${s.id === 'stock' ? 'в наявності' : 'під замовлення' + (s.lead ? ', ' + s.lead : '')}) — ${x.qty} шт. × ${v.price == null ? 'ціна за запитом' : money(v.price)}${sum == null ? '' : ' = ' + money(sum)}`));
+  L.forEach(({ x, p, v, c, os, s, unit, sum }, i) => {
+    const split = optSplit(p, v, os);
+    out.push(`${i + 1}. ${p.name} (${v.code ? v.code + ', ' : ''}${lc(v.label)}${c ? ', колір: ' + lc(c.label) : ''}, ${s.id === 'stock' ? 'в наявності' : 'під замовлення' + (s.lead ? ', ' + s.lead : '')})${os.map(o => ` + опція: ${lc(o.label)}${o.code ? ' (' + o.code + ')' : ''}`).join('')} — ${x.qty} шт. × ${unit == null ? 'ціна за запитом' : money(unit)}${split ? ' (' + split + ')' : ''}${sum == null ? '' : ' = ' + money(sum)}`);
+  });
   out.push(`Разом: ${money(total)}${DATA.vatIncluded ? ' з ПДВ' : ''}${known ? '' : ' + позиції за запитом'}`);
   out.push(f.delivery === 'np' ? `Доставка: Нова пошта — ${f.city}, ${f.branch}` : 'Доставка: самовивіз з виробництва');
   const pay = P[f.pay] || {};
@@ -359,8 +403,9 @@ document.addEventListener('click', e => {
   const rm = t.closest('[data-rm]'); if (rm) { cart.splice(+rm.dataset.rm, 1); saveCart(); renderCart(); return; }
   if (t.id === 'pd-add') {
     const qty = Math.min(999, Math.max(1, parseInt($('#pd-qty').value, 10) || 1));
-    addToCart(cur.p.id, cur.vid, cur.cid, qty); $('#pd-added').hidden = false; return;
+    addToCart(cur.p.id, cur.vid, cur.cid, qty, cur.opts); $('#pd-added').hidden = false; return;
   }
+  if (t.closest('#pd-opt-more')) { const s = document.querySelector('.pd-optinfo'); if (s) { s.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }); s.focus({ preventScroll: true }); } return; }
   if (t.tagName === 'DIALOG') { const b = t.getBoundingClientRect(); if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) t.close(); }
 });
 document.addEventListener('keydown', e => {
@@ -374,7 +419,11 @@ document.addEventListener('keydown', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.name === 'pd-variant') { cur.vid = t.value; renderColorChips(); renderGallery(false); updateProductPrice(); $('#pd-added').hidden = true; }
-  if (t.name === 'pd-color') { cur.cid = t.value; renderGallery(false); updateProductPrice(); $('#pd-added').hidden = true; }
+  if (t.name === 'pd-color') { cur.cid = t.value; renderGallery(false); updateProductPrice(); syncOptionThumbs(); $('#pd-added').hidden = true; }
+  if (t.name === 'pd-opt') {   // опція змінює ціну, строк і фото: показуємо галерею з першого кадру (фото опції)
+    cur.opts = [...document.querySelectorAll('input[name=pd-opt]:checked')].map(i => i.value);
+    renderColorChips(); renderGallery(true); updateProductPrice(); $('#pd-added').hidden = true;
+  }
   if (t.name === 'delivery') syncDelivery();
   if (t.dataset && t.dataset.cqi !== undefined) { const x = cart[+t.dataset.cqi]; if (x) { x.qty = Math.min(999, Math.max(1, parseInt(t.value, 10) || 1)); saveCart(); renderCart(); } }
   if (t.id === 'pd-qty') t.value = Math.min(999, Math.max(1, parseInt(t.value, 10) || 1));

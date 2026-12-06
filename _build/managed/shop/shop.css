@@ -225,3 +225,25 @@ body:has(.shop-dialog[open]){overflow:hidden}
 .pc-cat{color:#dbe4eb;letter-spacing:.12em}
 .pc-cat:after{content:"·";margin-left:10px;color:#6f8090}
 @media(max-width:600px){.pc-kicker{display:flex;font-size:.625rem;letter-spacing:.08em}.pc-kicker>:not(.pc-cat){display:none}.pc-kicker{font-size:0}.pc-cat{font-size:.625rem}.pc-cat:after{display:none}}
+/* ===== Опції виробу: шафа-кожух до стійки 007 (06.12.2026) ===== */
+.pd-split{margin:-14px 0 18px;font-size:.8125rem;color:var(--sh-mute)}
+.opt-check{position:relative;display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid #72899a66;background:#080e14;cursor:pointer;color:#e2ecf4}
+.opt-check input{position:absolute;opacity:0;pointer-events:none}
+.opt-check:before{content:"";flex:none;width:18px;height:18px;border:1px solid #9fb0bf}
+.opt-check:has(input:checked){border-color:#e8eef3;box-shadow:inset 0 0 0 1px #e8eef3}
+.opt-check:has(input:checked):before{border-color:#e8edf1;background:#e8edf1 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5' fill='none' stroke='%230d1217' stroke-width='2.2'/%3E%3C/svg%3E") center/14px no-repeat}
+.opt-check:has(input:focus-visible){outline:3px solid #c8dbed;outline-offset:3px}
+.opt-check img{flex:none;width:48px;height:64px;object-fit:cover;background:var(--sh-photo)}
+.oc-text{display:grid;gap:3px;min-width:0}
+.oc-text b{font-size:.875rem;font-weight:600;line-height:1.35}
+.oc-price{white-space:nowrap;color:#fff}
+.oc-text small{font-size:.75rem;font-weight:400;color:#9fafbd;line-height:1.45}
+.oc-text small.chip-stock{font-size:.6875rem;font-weight:500;color:#e6c98f}
+.opt-more{display:inline-block;margin-top:4px;font-size:.8125rem;font-weight:600}
+.pd-optinfo{margin-top:34px;border-top:1px solid var(--sh-line)}
+.pd-optinfo:focus{outline:none}
+.pd-optinfo h3 span{font-size:.875rem;font-weight:500;color:var(--sh-mute);white-space:nowrap}
+.pd-optinfo h4{font-size:.9375rem;font-weight:600;letter-spacing:0;margin:22px 0 10px}
+.pd-optinfo{scroll-margin-top:84px}
+/* приховані радіо/прапорці не виходять за межі вікна товару (на телефоні не було горизонтального зсуву на 4 px) */
+.chip input,.radio input,.opt-check input{left:0;top:0;width:1px;height:1px;margin:0}
