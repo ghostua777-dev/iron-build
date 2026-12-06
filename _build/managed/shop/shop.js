@@ -4,7 +4,7 @@
 (() => {
 'use strict';
 const ENDPOINT = 'https://ensxnbmrcxgalvjwwzbf.supabase.co/functions/v1/site-lead';
-const DATA_VERSION = '13';
+const DATA_VERSION = '14';
 const CART_KEY = 'ironShopCart:v1', ORDER_KEY = 'ironShopOrderKey', TAB_KEY = 'ironShopTab', CAT_KEY = 'ironShopCat';
 const TABS = ['stock', 'order'];
 const openedAt = Date.now();
@@ -50,12 +50,18 @@ function combos(p, t) {
   return out;
 }
 // Галерея залежить від кольору та опор: однакові ракурси для всіх кольорів.
+// Якщо в кольорі знято не всі ракурси (media.colorViews: колір → список ракурсів), решту показуємо
+// в базовому кольорі (media.baseColor), і підпис фото називає колір, який на ньому видно.
 function gallery(p, cid, support) {
   const m = p.media; if (!m) return p.images || [];
   const c = color(p, cid), sup = m.views[support] ? support : 'feet';
-  const path = view => m.path.replace('{color}', c ? c.id : '').replace('{view}', view);
-  return (m.views[sup] || []).map(([view, alt]) => ({ key: view, src: path(view) + '.webp', sm: path(view) + '-sm.webp', w: m.w, h: m.h,
-    alt: `${p.name}${c ? ', ' + lc(c.label) : ''} — ${alt}` })).concat((m.extra && m.extra[sup]) || []);
+  const own = c && m.colorViews && m.colorViews[c.id], base = m.baseColor ? color(p, m.baseColor) : c;
+  const path = (cc, view) => m.path.replace('{color}', cc ? cc.id : '').replace('{view}', view);
+  return (m.views[sup] || []).map(([view, alt]) => {
+    const cc = !own || own.includes(view) ? c : base;
+    return { key: view, src: path(cc, view) + '.webp', sm: path(cc, view) + '-sm.webp', w: m.w, h: m.h,
+      alt: `${p.name}${cc ? ', ' + lc(cc.label) : ''} — ${alt}` };
+  }).concat((m.extra && m.extra[sup]) || []);
 }
 const heroOf = (p, cid, support) => gallery(p, cid, support)[0] || {};
 
