@@ -1,7 +1,7 @@
-"""Опція «Шафа-кожух» до стійки 007: рядок опції на картці, прапорець у вікні товару (ціна стійка + шафа,
-строк «під замовлення», фото шафи першими, колір фото = колір стійки, на колесах — без кадру габаритів),
-опис опції; окремий товар «Шафа-кожух для стійки 007»; кошик (з опцією, без опції й окрема шафа — окремі рядки)
-і текст замовлення. Запит замовлення перехоплюється — на сервер не йде."""
+"""Опції стійки 007 — «Шафа-кожух» і «Полиця над АКБ»: рядки опцій на картці, прапорці у вікні товару (ціна стійка + опції,
+строк «під замовлення» — найдовший, фото опцій першими, колір фото = колір стійки, на колесах — без кадру габаритів шафи),
+опис опцій; окремі товари «Шафа-кожух для стійки 007» і «Полиця над АКБ для стійки 007»; кошик (з опціями, без опцій
+й окремі товари — окремі рядки) і текст замовлення. Запит замовлення перехоплюється — на сервер не йде."""
 import asyncio, json, re, os
 from playwright.async_api import async_playwright
 BASE = os.environ.get('BASE', 'http://127.0.0.1:8767'); EP = 'https://ensxnbmrcxgalvjwwzbf.supabase.co/functions/v1/site-lead'
@@ -43,8 +43,16 @@ async def main():
         await page.click('#pd-variants label:has(input[value="007-01"])'); await page.wait_for_timeout(400)
         imgs = await src()
         print('wheels:', await state(), '| imgs:', len(imgs), '| dims frame:', [x for x in imgs if 'dims' in x])
+        await page.click('#pd-options label:has(input[value=shelf])'); await page.wait_for_timeout(400)   # обидві опції
+        imgs = await src()
+        print('wheels + case + shelf:', await state(), '| imgs:', len(imgs), '| case:', sum(x.startswith('case-') for x in imgs), '| shelf:', sum(x.startswith('shelf-') for x in imgs), '| rack:', sum(x.startswith('rack-') for x in imgs))
+        print('  more link:', await t('#pd-opt-more'), '| info sections:', await page.locator('.pd-optinfo').count())
+        await page.screenshot(path=f'{OUT}/opt_dialog_both.png')
         await page.click('#pd-add'); await page.wait_for_timeout(200)
-        await page.click('#pd-options label.opt-check'); await page.wait_for_timeout(300)   # зняти опцію
+        await page.click('#pd-options label:has(input[value=case])'); await page.wait_for_timeout(300)   # лишити тільки полицю
+        imgs = await src()
+        print('shelf only:', await state(), '| first img:', imgs[0], '| imgs:', len(imgs))
+        await page.click('#pd-options label:has(input[value=shelf])'); await page.wait_for_timeout(300)   # зняти опції
         print('unticked:', await state(), '| first img:', (await src())[0])
         await page.click('#pd-variants label:has(input[value="007-00"])'); await page.click('#pd-colors label:has(input[value=white])'); await page.wait_for_timeout(300)
         print('feet white, no option:', await state())
@@ -64,6 +72,17 @@ async def main():
         await page.screenshot(path=f'{OUT}/case_dialog.png')
         await page.click('#pd-colors label:has(input[value=white])'); await page.wait_for_timeout(300)
         print('  white first:', (await src())[0], '| colour chips:', await t('#pd-colors'))
+        await page.click('#pd-add'); await page.wait_for_timeout(200)
+        # окремий товар «Полиця над АКБ для стійки 007»
+        await page.click('#product-dialog [data-close]'); await page.wait_for_timeout(200)
+        print('shelf card (order tab):', await t('#card-shelf-007-10 .pc-body'))
+        print('shelf card img:', await page.get_attribute('#card-shelf-007-10 img', 'src'))
+        await page.click('#card-shelf-007-10 .pc-actions [data-open-product]'); await page.wait_for_selector('#product-dialog[open]'); await page.wait_for_timeout(500)
+        imgs = await src()
+        print('shelf dialog:', await state(), '| imgs:', len(imgs), imgs[:3])
+        await page.screenshot(path=f'{OUT}/shelf_dialog.png')
+        await page.click('#pd-colors label:has(input[value=black])'); await page.wait_for_timeout(300)
+        print('  black first:', (await src())[0])
         await page.click('#pd-add'); await page.wait_for_timeout(200)
         await page.click('#pd-added [data-open-cart]'); await page.wait_for_selector('#cart-dialog[open]')
         print('CART:', await t('#cart-items'), '| total:', await t('#cart-total'))

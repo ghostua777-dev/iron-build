@@ -4,7 +4,7 @@
 (() => {
 'use strict';
 const ENDPOINT = 'https://ensxnbmrcxgalvjwwzbf.supabase.co/functions/v1/site-lead';
-const DATA_VERSION = '16';
+const DATA_VERSION = '17';
 const CART_KEY = 'ironShopCart:v1', ORDER_KEY = 'ironShopOrderKey', TAB_KEY = 'ironShopTab', CAT_KEY = 'ironShopCat';
 const TABS = ['stock', 'order'];
 const openedAt = Date.now();
@@ -34,12 +34,16 @@ const variant = (p, id) => p.variants.find(v => v.id === id) || p.variants[0];
 const color = (p, id) => (p.colors || []).find(c => c.id === id) || (p.colors || [])[0] || null;
 const vatNote = () => DATA && DATA.vatIncluded ? 'з ПДВ' : '';
 // Наявність комплектації: у списку inStock — «в наявності», решта — під замовлення зі строком виготовлення.
-// Додаткова опція зі своїм строком (os — вибрані опції, напр. шафа-кожух до стійки 007) робить комплект «під замовлення».
+// Додаткова опція зі своїм строком (os — вибрані опції, напр. шафа-кожух до стійки 007) робить комплект «під замовлення»;
+// із кількох строків (виробу й опцій) показуємо найдовший.
+const days = s => Math.max(0, ...((s || '').match(/\d+/g) || []).map(Number));
 function stockOf(p, vid, cid, os) {
-  const o = (os || []).find(x => x.leadTime); if (o) return { id: 'order', lead: o.leadTime };
-  const a = p.availability; if (!a) return { id: 'stock' };
-  const yes = (a.inStock || []).some(([v, c]) => v === vid && (c == null || c === cid));
-  return yes ? { id: 'stock' } : { id: 'order', lead: a.leadTime || '' };
+  const a = p.availability;
+  const base = !a ? { id: 'stock' } : (a.inStock || []).some(([v, c]) => v === vid && (c == null || c === cid)) ? { id: 'stock' } : { id: 'order', lead: a.leadTime || '' };
+  const leads = (os || []).filter(x => x.leadTime).map(x => x.leadTime);
+  if (!leads.length) return base;
+  if (base.id === 'order' && base.lead) leads.push(base.lead);
+  return { id: 'order', lead: leads.sort((x, y) => days(y) - days(x))[0] };
 }
 function stockText(s, long) {
   if (!s) return '';
@@ -215,6 +219,7 @@ function renderOptions() {
     return `<label class="opt-check"><input type="checkbox" name="pd-opt" value="${esc(o.id)}"${cur.opts.includes(o.id) ? ' checked' : ''}>${hero ? `<img src="${esc(hero.sm)}" alt="" width="48" height="64">` : ''}<span class="oc-text"><b>${esc(o.label)}${o.price == null ? '' : ` <span class="oc-price">+${esc(money(o.price))}</span>`}</b>${o.hint ? `<small>${esc(o.hint)}</small>` : ''}${o.leadTime ? `<small class="chip-stock is-order">під замовлення · ${esc(o.leadTime)}</small>` : ''}</span></label>`;
   }).join('');
   $('#pd-opt-more').hidden = !os.some(o => (o.description || []).length || (o.specs || []).length);
+  $('#pd-opt-more').textContent = os.length > 1 ? 'Детальніше про опції ↓' : 'Детальніше про опцію ↓';
 }
 function syncOptionThumbs() {   // мініатюра опції — у вибраному кольорі (без перемальовування прапорців)
   const p = cur.p, v = variant(p, cur.vid);
