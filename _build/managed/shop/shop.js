@@ -159,7 +159,7 @@ function cardHtml(p, cs) {
   const open = `data-open-product="${esc(p.id)}" data-v="${esc(pick.v.id)}" data-c="${esc(cid)}"`;
   return `<article class="product-card" id="card-${esc(p.id)}">
       <button type="button" class="pc-media" ${open} aria-label="Фото й деталі: ${esc(p.name)}">
-        <img src="${esc(img.sm || img.src)}" data-full="${esc(img.src || '')}" alt="${esc(img.alt)}" width="${+(p.media && p.media.smW) || 640}" height="${+(p.media && p.media.smH) || 853}" loading="eager">
+        <img src="${esc(img.sm || img.src)}" alt="${esc(img.alt)}" width="${+(p.media && p.media.smW) || 640}" height="${+(p.media && p.media.smH) || 853}" loading="eager">
         <span class="pc-count">${n} фото ↗</span></button>
       <div class="pc-body">
         <p class="pc-kicker">${cats().length ? `<span class="pc-cat">${esc(catOf(p).label)}</span>` : ''}${esc(p.model)}</p>
@@ -468,18 +468,17 @@ document.addEventListener('input', e => {
 $('#pd-track').addEventListener('scroll', () => { zoomOff(); requestAnimationFrame(syncThumbs); }, { passive: true });
 
 /* ---------- збільшення фото ---------- */
-// Миша/тачпад: фото збільшується під курсором (у картці каталогу — зображення у високій якості).
-// Дотик: у вікні виробу торкання вмикає збільшення в цій точці, повторне — вимикає.
-const ZOOM_SEL = '.pc-media, #pd-track figure:not(.is-drawing)';
+// Лише у вікні виробу (рішення власника 07.12.2026): у каталозі фото не збільшується — клік по ньому відкриває виріб.
+// Миша/тачпад: фото збільшується під курсором. Дотик: торкання вмикає збільшення в цій точці, повторне — вимикає.
+const ZOOM_SEL = '#pd-track figure:not(.is-drawing)';
 let zoomBox = null;
 function zoomOff() { if (!zoomBox) return; const i = zoomBox.querySelector('img'); if (i) { i.style.transform = ''; i.style.transformOrigin = ''; } zoomBox.classList.remove('is-zoom'); zoomBox = null; }
 function zoomAt(box, x, y) {
   const img = box.querySelector('img'); if (!img) return;
   if (zoomBox && zoomBox !== box) zoomOff();
-  if (img.dataset.full && !img.dataset.hi) { img.dataset.hi = '1'; const hi = new Image(); hi.onload = () => { img.src = img.dataset.full; }; hi.src = img.dataset.full; }
   const r = box.getBoundingClientRect();
   img.style.transformOrigin = `${Math.min(100, Math.max(0, (x - r.left) / r.width * 100))}% ${Math.min(100, Math.max(0, (y - r.top) / r.height * 100))}%`;
-  img.style.transform = `scale(${box.classList.contains('pc-media') ? 2 : 2.3})`;
+  img.style.transform = 'scale(2.3)';
   box.classList.add('is-zoom'); zoomBox = box;
 }
 document.addEventListener('pointermove', e => {
@@ -488,7 +487,8 @@ document.addEventListener('pointermove', e => {
   if (!box) { zoomOff(); return; }
   zoomAt(box, e.clientX, e.clientY);
 }, { passive: true });
-document.documentElement.addEventListener('pointerleave', zoomOff);
+// лише миша: на телефоні після дотику браузер теж шле pointerleave — інакше збільшення одразу знімалося
+document.documentElement.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') zoomOff(); });
 let tap = null;   // лише короткий дотик без зсуву: свайп між фото не вмикає збільшення
 $('#pd-track').addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') tap = { x: e.clientX, y: e.clientY, t: Date.now() }; });
 $('#pd-track').addEventListener('pointerup', e => {

@@ -12,9 +12,8 @@
 
 /* картка виробу */
 .product-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--sh-line);background:var(--sh-card)}
-.pc-media{position:relative;display:block;width:100%;padding:0;border:0;background:var(--sh-photo);cursor:zoom-in;overflow:hidden}
-.pc-media img{display:block;width:100%;height:100%;aspect-ratio:3/4;object-fit:cover;transition:transform .4s}
-.pc-media:hover img{transform:scale(1.02)}
+.pc-media{position:relative;display:block;width:100%;padding:0;border:0;background:var(--sh-photo);cursor:pointer;overflow:hidden}
+.pc-media img{display:block;width:100%;height:100%;aspect-ratio:3/4;object-fit:cover}
 .pc-media .pc-count{position:absolute;left:14px;bottom:14px;padding:7px 11px;background:#090b0de0;color:#fff;font-size:12px;border:1px solid #ffffff40}
 .pc-body{display:flex;flex-direction:column;gap:18px;padding:clamp(22px,3.2vw,44px)}
 .pc-kicker{font-size:.75rem;letter-spacing:.16em;color:#9fb0bf;margin:0}
@@ -181,9 +180,9 @@ body:has(.shop-dialog[open]){overflow:hidden}
   .shop-page form.checkout{padding:18px 14px}
   .shop-info{padding-bottom:40px}
 }
-@media(prefers-reduced-motion:reduce){.pc-media img{transition:none}.pd-track{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){.pd-track{scroll-behavior:auto}}
 
-/* ===== Каталог сіткою: менші фото й коротші картки; збільшення фото (05.12.2026) ===== */
+/* ===== Каталог сіткою: менші фото й коротші картки (05.12.2026); збільшення фото — лише у вікні виробу (07.12.2026) ===== */
 .product-grid:has(>.product-card),.cat-group{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px;align-items:stretch}
 .cat-group>.cat-title{grid-column:1/-1}
 .product-card{display:flex;flex-direction:column}
@@ -199,7 +198,7 @@ body:has(.shop-dialog[open]){overflow:hidden}
 .pc-price{margin:2px 0 0}
 .pc-price b{font-size:clamp(1.6rem,2vw,1.95rem)}
 .pc-actions .button{flex:1 1 auto}
-.pc-media img,.pd-track img{transition:transform .18s ease-out}
+.pd-track img{transition:transform .18s ease-out}
 .pd-track figure{position:relative;overflow:hidden;cursor:zoom-in}
 .pd-track figure.is-drawing{cursor:default}
 .shop-perks{display:flex;flex-wrap:wrap;gap:8px 10px;margin:18px 0 0;padding:0;list-style:none}
